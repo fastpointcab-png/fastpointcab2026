@@ -2529,6 +2529,9 @@ const handleWhatsAppConfirm = () => {
                       const cleaned = e.target.value.replace(/\D/g, "");
                       const sliced = cleaned.slice(0, 10);
                       setFormData(prev => ({ ...prev, phone: sliced }));
+                      if (sliced.length === 10) {
+                        e.target.blur();
+                      }
                     }}
                     className={`w-full min-w-0 bg-transparent border-none p-0 focus:ring-0 font-black outline-none text-slate-900 ${isMapActive && isMobileScreen ? 'h-8 text-base leading-6 placeholder-slate-400 scroll-mb-24' : 'text-xs placeholder-[#FF6467]/40'}`}
                     maxLength={10}
