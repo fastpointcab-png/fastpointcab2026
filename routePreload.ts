@@ -5,6 +5,8 @@ export const routeImporters: Record<string, RouteImporter> = {
   '/services': () => import('./pages/Services'),
   '/about': () => import('./pages/About'),
   '/contact': () => import('./pages/Contact'),
+  '/urbania-rental': () => import('./pages/UrbaniaRental'),
+  '/taxi-service-in-coimbatore': () => import('./pages/TaxiServiceCoimbatore'),
   '/book-a-trip': () => import('./pages/BookATrip'),
 };
 

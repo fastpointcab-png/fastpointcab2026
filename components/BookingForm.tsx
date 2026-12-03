@@ -1305,7 +1305,22 @@ export const BookingForm: React.FC<{ forceMapActive?: boolean; onMapBack?: () =>
   }, []);
 
   useEffect(() => {
-    void syncAuthoritativeTime();
+    let idleId: number | undefined;
+    let timeoutId: ReturnType<typeof globalThis.setTimeout> | undefined;
+    const sync = () => { void syncAuthoritativeTime(); };
+
+    if ('requestIdleCallback' in window) {
+      idleId = window.requestIdleCallback(sync, { timeout: 2000 });
+    } else {
+      timeoutId = globalThis.setTimeout(sync, 0);
+    }
+
+    return () => {
+      if (idleId !== undefined && 'cancelIdleCallback' in window) {
+        window.cancelIdleCallback(idleId);
+      }
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+    };
   }, [syncAuthoritativeTime]);
 
   // 🔥 Google Autocomplete Light Theme Injection
@@ -1906,16 +1921,25 @@ style.innerHTML = `
 
     // iOS Safari reliability: pagehide
     window.addEventListener('pagehide', handleAbandonment);
-    window.addEventListener('beforeunload', handleAbandonment);
     document.addEventListener('visibilitychange', onVisibilityChange);
 
     return () => {
       window.removeEventListener('pagehide', handleAbandonment);
-      window.removeEventListener('beforeunload', handleAbandonment);
       document.removeEventListener('visibilitychange', onVisibilityChange);
       handleAbandonment();
     };
   }, [handleAbandonment]);
+
+  // Keep pristine pages eligible for the browser back/forward cache. Once a
+  // user has entered enough booking data for abandoned-lead capture, retain
+  // the desktop beforeunload fallback without affecting the normal page path.
+  useEffect(() => {
+    const hasLeadData = formData.phone.length === 10 && Boolean(formData.pickup || formData.drop);
+    if (!hasLeadData) return;
+
+    window.addEventListener('beforeunload', handleAbandonment);
+    return () => window.removeEventListener('beforeunload', handleAbandonment);
+  }, [formData.phone, formData.pickup, formData.drop, handleAbandonment]);
 
   const bookingIdRef = useRef<string | null>(null);
 
@@ -2081,7 +2105,7 @@ const handleWhatsAppConfirm = () => {
   }, []);
 
   useEffect(() => {
-    if (!isMobileScreen || !isMapActive) {
+    if (!isMobileScreen || !isMapActive || step !== 2) {
       keyboardVisibleRef.current = false;
       layoutViewportHeightRef.current = null;
       setIsKeyboardVisible(false);
@@ -2129,7 +2153,7 @@ const handleWhatsAppConfirm = () => {
         keyboardViewportFrameRef.current = null;
       }
     };
-  }, [ensurePhoneInputVisible, isMapActive, isMobileScreen]);
+  }, [ensurePhoneInputVisible, isMapActive, isMobileScreen, step]);
 
   useEffect(() => {
     if (isMapActive) {
@@ -2296,7 +2320,7 @@ const handleWhatsAppConfirm = () => {
           ${isMapActive 
             ? `fixed bottom-0 left-0 right-0 z-30 box-border w-full max-w-none bg-white/95  backdrop-blur-md border-t border-slate-100  flex flex-col gap-2.5 md:relative md:bottom-auto md:left-auto md:right-auto md:z-auto md:bg-transparent  md:backdrop-blur-none md:p-0 md:rounded-none md:shadow-none md:border-t-0 md:h-[460px] md:max-h-[460px] md:flex md:flex-col md:flex-1 md:pr-1 pointer-events-auto
                ${isSheetExpanded 
-                 ? `shadow-[0_-15px_30px_rgba(0,0,0,0.15)] p-4 pb-[calc(env(safe-area-inset-bottom,16px)+16px)] rounded-t-[2rem] box-border ${sheetPosition === 'expanded' || isKeyboardVisible ? 'h-[85dvh] max-h-[calc(100dvh-env(safe-area-inset-top,0px))] md:h-[460px] md:max-h-[460px]' : 'h-[62dvh] max-h-[calc(100dvh-env(safe-area-inset-top,0px))] md:h-[460px] md:max-h-[460px]'} md:shadow-none md:p-0 md:rounded-none`
+                 ? `shadow-[0_-15px_30px_rgba(0,0,0,0.15)] p-4 ${isKeyboardVisible ? 'pb-2' : 'pb-[calc(env(safe-area-inset-bottom,16px)+16px)]'} rounded-t-[2rem] box-border ${sheetPosition === 'expanded' || isKeyboardVisible ? 'h-[85dvh] max-h-[calc(100dvh-env(safe-area-inset-top,0px))] md:h-[460px] md:max-h-[460px]' : 'h-[62dvh] max-h-[calc(100dvh-env(safe-area-inset-top,0px))] md:h-[460px] md:max-h-[460px]'} md:shadow-none md:p-0 md:rounded-none`
                  : 'shadow-[0_-5px_15px_rgba(0,0,0,0.08)] min-h-[calc(76px+env(safe-area-inset-bottom,0px))] max-h-none p-3 pt-3 pb-[calc(env(safe-area-inset-bottom,16px)+12px)] rounded-t-2xl md:h-[460px] md:max-h-[460px] md:shadow-none md:p-0 md:rounded-none overflow-visible cursor-pointer'
                }` 
             : 'w-full flex flex-col gap-3.5'
@@ -2505,12 +2529,11 @@ const handleWhatsAppConfirm = () => {
                       const cleaned = e.target.value.replace(/\D/g, "");
                       const sliced = cleaned.slice(0, 10);
                       setFormData(prev => ({ ...prev, phone: sliced }));
-                      if (sliced.length === 10) {
-                        e.target.blur();
-                      }
                     }}
                     className={`w-full min-w-0 bg-transparent border-none p-0 focus:ring-0 font-black outline-none text-slate-900 ${isMapActive && isMobileScreen ? 'h-8 text-base leading-6 placeholder-slate-400 scroll-mb-24' : 'text-xs placeholder-[#FF6467]/40'}`}
                     maxLength={10}
+                    autoComplete="tel-national"
+                    enterKeyHint="done"
                     autoFocus
                   />
                 </div>

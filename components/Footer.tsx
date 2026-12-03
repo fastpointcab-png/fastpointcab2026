@@ -2,6 +2,7 @@
 import React, { useLayoutEffect, useRef } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { resetHomepageScroll } from '../utils/homeScroll';
+import { preloadRoute } from '../routePreload';
 
 export const Footer: React.FC = () => {
   const { pathname } = useLocation();
@@ -58,6 +59,8 @@ export const Footer: React.FC = () => {
                 <Link
                   key={item}
                   to={path}
+                  onPointerDown={() => preloadRoute(path)}
+                  onTouchStart={() => preloadRoute(path)}
                   onClick={(event) => handleQuickLinkClick(path, event)}
                   className="text-sm text-slate-600 transition-colors hover:text-[#FF5F68]"
                 >

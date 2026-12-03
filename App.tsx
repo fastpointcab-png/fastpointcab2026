@@ -1,5 +1,5 @@
 import React, { useLayoutEffect } from 'react';
-import { Navigate, Routes, Route, useLocation } from 'react-router-dom';
+import { Link, Navigate, Routes, Route, useLocation } from 'react-router-dom';
 import { SEO } from './components/SEO';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
@@ -23,8 +23,6 @@ const ScrollToTop = () => {
   const { pathname } = useLocation();
 
   useLayoutEffect(() => {
-    if (pathname !== '/') return;
-
     resetHomepageScroll();
   }, [pathname]);
 
@@ -36,7 +34,7 @@ const NotFound: React.FC = () => (
     <p className="text-xs font-bold uppercase tracking-widest text-[#FF5F68]">FastPointCab</p>
     <h1 className="mt-3 text-4xl font-extrabold text-[#0B1733]">Page not found</h1>
     <p className="mt-3 max-w-md text-sm leading-6 text-slate-600">The page you requested does not exist.</p>
-    <a href="/" className="mt-6 rounded-lg bg-[#FF5F68] px-5 py-3 text-xs font-bold uppercase tracking-widest text-white">Return home</a>
+    <Link to="/" className="mt-6 rounded-lg bg-[#FF5F68] px-5 py-3 text-xs font-bold uppercase tracking-widest text-white">Return home</Link>
   </div>
 );
 

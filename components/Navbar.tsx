@@ -36,6 +36,7 @@ export const Navbar: React.FC = () => {
 
   const preloadLink = (path: string) => ({
     onPointerEnter: () => preloadRoute(path),
+    onPointerDown: () => preloadRoute(path),
     onFocus: () => preloadRoute(path),
     onTouchStart: () => preloadRoute(path),
   });
