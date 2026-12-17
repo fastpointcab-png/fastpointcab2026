@@ -93,6 +93,22 @@ const ONE_WAY_SHORT_RATES: Record<string, number> = {
   [VehicleType.INNOVA]: 50,
 };
 
+const OUTSTATION_ONE_WAY_LONG_RATES: Record<string, number> = {
+  [VehicleType.MINI]: 14,
+  [VehicleType.SEDAN]: 15,
+  [VehicleType.SUV]: 18,
+  [VehicleType.SUV_PLUS]: 18,
+  [VehicleType.INNOVA]: 20,
+};
+
+const OUTSTATION_ONE_WAY_LONG_BASE_FARES: Record<string, number> = {
+  [VehicleType.MINI]: 400,
+  [VehicleType.SEDAN]: 400,
+  [VehicleType.SUV]: 600,
+  [VehicleType.SUV_PLUS]: 600,
+  [VehicleType.INNOVA]: 700,
+};
+
 const LOCAL_SHORT_RATES: Record<string, number> = {
   [VehicleType.MINI]: 23,
   [VehicleType.SEDAN]: 25,
@@ -246,6 +262,8 @@ interface FareDetails {
   displayTotal: string;
 }
 
+const formatFare = (amount: number): string => `\u20B9${amount.toLocaleString('en-IN')}`;
+
 const calculateFareDetails = (distance: number, vehicle: VehicleType, tripType: TripType = TripType.ONE_WAY, localPackage?: string, days: number = 1, waitingHours: number = 0, isHillStation: boolean = false): FareDetails => {
   const result: FareDetails = {
     total: 0,
@@ -274,19 +292,25 @@ const calculateFareDetails = (distance: number, vehicle: VehicleType, tripType: 
     const matches = pkg.id.match(/^(\d+)hr/);
     const hours = matches ? parseInt(matches[1]) : 0;
     
-    let total = 0;
+    let hourlyRate = 0;
     if (vehicle === VehicleType.MINI) {
-      total = hours * 350;
+      hourlyRate = 350;
     } else if (vehicle === VehicleType.SEDAN) {
-      total = hours * 375;
+      hourlyRate = hours > 5 ? 350 : 375;
+    } else if (vehicle === VehicleType.SUV || vehicle === VehicleType.SUV_PLUS) {
+      hourlyRate = 475;
+    } else if (vehicle === VehicleType.INNOVA) {
+      hourlyRate = 500;
     } else {
-      // SUV, Innova and others - Call on Quote
+      // Other vehicle categories remain Call for Quote.
       return result;
     }
 
+    const total = hours * hourlyRate;
+
     result.total = total;
     result.breakdown.baseFare = total;
-    result.displayTotal = `₹${total}`;
+    result.displayTotal = formatFare(total);
     
     // For rental, we don't want extra charges or driver beta shown separately as they are included
     result.breakdown.driverBeta = 0;
@@ -295,7 +319,18 @@ const calculateFareDetails = (distance: number, vehicle: VehicleType, tripType: 
     return result;
   }
 
-  if (tripType === TripType.ONE_WAY || tripType === TripType.LOCAL) {
+  if (tripType === TripType.ONE_WAY && distance >= 130) {
+    const longDistanceRate = OUTSTATION_ONE_WAY_LONG_RATES[vehicle] || 0;
+    const baseFare = OUTSTATION_ONE_WAY_LONG_BASE_FARES[vehicle] || 0;
+    const distanceFare = Math.round(distance * longDistanceRate);
+
+    result.breakdown.baseFare = baseFare;
+    result.breakdown.distanceFare = distanceFare;
+    result.breakdown.billableDistance = distance;
+    result.breakdown.ratePerKm = longDistanceRate;
+    result.breakdown.driverBeta = 0;
+    result.total = baseFare + distanceFare + hillCharge;
+  } else if (tripType === TripType.ONE_WAY || tripType === TripType.LOCAL) {
     if (distance >= 130) {
       const billableDistance = Math.max(distance, 130);
       const distanceFare = Math.round(billableDistance * perKmRate);
@@ -340,8 +375,29 @@ const calculateFareDetails = (distance: number, vehicle: VehicleType, tripType: 
     }
   } else if (tripType === TripType.ROUND_TRIP) {
     const effectiveDistance = distance * 2;
-    const distanceFare = Math.round(effectiveDistance * perKmRate);
-    result.breakdown.distanceFare = distanceFare;
+    const roundTripRate = OUTSTATION_ONE_WAY_LONG_RATES[vehicle] || 0;
+    const roundTripBaseFare = OUTSTATION_ONE_WAY_LONG_BASE_FARES[vehicle] || 0;
+    const distanceFare = Math.round(effectiveDistance * roundTripRate);
+    const isLongRoundTrip = distance >= 100;
+
+    if (isLongRoundTrip) {
+      result.breakdown.baseFare = roundTripBaseFare;
+      result.breakdown.distanceFare = distanceFare;
+      result.breakdown.billableDistance = effectiveDistance;
+      result.breakdown.ratePerKm = roundTripRate;
+      result.breakdown.driverBeta = 0;
+      result.breakdown.extraDaysFare = 0;
+      result.breakdown.waitingCharge = 0;
+      result.total = roundTripBaseFare + distanceFare + hillCharge;
+      result.breakdown.extraCharges = roundTripBaseFare + hillCharge;
+      result.displayTotal = result.total > 0 ? formatFare(result.total) : 'Call for Quote';
+      return result;
+    }
+
+    // Distances below the round-trip threshold are normalized to LOCAL by calculateFare.
+    // Keep this fallback branch for any direct callers that have not normalized yet.
+    const distanceFareAtExistingRate = Math.round(effectiveDistance * perKmRate);
+    result.breakdown.distanceFare = distanceFareAtExistingRate;
     result.breakdown.billableDistance = effectiveDistance;
     result.breakdown.ratePerKm = perKmRate;
     
@@ -365,13 +421,13 @@ result.breakdown.driverBeta = days * driverBetaPerDay;
     // Waiting charge (Only for One Way if days=1, user requested to remove for round trip)
     result.breakdown.waitingCharge = 0;
     
-    result.total = distanceFare + result.breakdown.extraDaysFare + result.breakdown.driverBeta + result.breakdown.waitingCharge + hillCharge;
+    result.total = distanceFareAtExistingRate + result.breakdown.extraDaysFare + result.breakdown.driverBeta + result.breakdown.waitingCharge + hillCharge;
   }
 
   result.breakdown.extraCharges = (result.breakdown.baseFare || 0) + (result.breakdown.extraDaysFare || 0) + (result.breakdown.waitingCharge || 0) + (result.breakdown.hillCharge || 0);
 
   if (result.total > 0) {
-    result.displayTotal = `₹${result.total}`;
+    result.displayTotal = formatFare(result.total);
   }
 
   return result;
@@ -820,7 +876,6 @@ export const BookingForm: React.FC<{ forceMapActive?: boolean; onMapBack?: () =>
   const sheetSnapFrameRef = useRef<number | null>(null);
   const sheetCleanupTimerRef = useRef<number | null>(null);
   const [isSheetDragging, setIsSheetDragging] = useState(false);
-  const [mapControlsBottom, setMapControlsBottom] = useState(88);
 
   const getSheetHeights = () => {
     const viewportHeight = window.visualViewport?.height || window.innerHeight;
@@ -1709,12 +1764,16 @@ style.innerHTML = `
         
         const dayCount = parseInt(formData.numberOfDays || '1', 10) || 1;
         const waitHrs = parseInt(formData.waitingHours || '0', 10) || 0;
-        const fareInfo = calculateFareDetails(distanceValue, vehicle, tripType, undefined, dayCount, waitHrs, isHill);
+        const effectiveTripType = tripType === TripType.ROUND_TRIP && distanceValue < 100
+          ? TripType.LOCAL
+          : tripType;
+        const fareInfo = calculateFareDetails(distanceValue, vehicle, effectiveTripType, undefined, dayCount, waitHrs, isHill);
 
         setFormData(prev => ({
           ...prev,
+          tripType: effectiveTripType,
           isHillStation: isHill,
-          distance: tripType === TripType.ROUND_TRIP ? `${(distanceValue * 2).toFixed(1)} km` : distanceText,
+          distance: effectiveTripType === TripType.ROUND_TRIP ? `${(distanceValue * 2).toFixed(1)} km` : distanceText,
           rawDistance: distanceValue,
           estimatedFare: fareInfo.displayTotal,
           fareBreakdown: { ...fareInfo.breakdown, total: fareInfo.total }
@@ -1743,12 +1802,16 @@ style.innerHTML = `
           const distanceValue = response.rows[0].elements[0].distance.value / 1000;
           const dayCount = parseInt(formData.numberOfDays || '1', 10) || 1;
           const waitHrs = parseInt(formData.waitingHours || '0', 10) || 0;
-          const fareInfo = calculateFareDetails(distanceValue, vehicle, tripType, undefined, dayCount, waitHrs, isHill);
+          const effectiveTripType = tripType === TripType.ROUND_TRIP && distanceValue < 100
+            ? TripType.LOCAL
+            : tripType;
+          const fareInfo = calculateFareDetails(distanceValue, vehicle, effectiveTripType, undefined, dayCount, waitHrs, isHill);
 
           setFormData(prev => ({
             ...prev,
+            tripType: effectiveTripType,
             isHillStation: isHill,
-            distance: tripType === TripType.ROUND_TRIP ? `${(distanceValue * 2).toFixed(1)} km` : distanceText,
+            distance: effectiveTripType === TripType.ROUND_TRIP ? `${(distanceValue * 2).toFixed(1)} km` : distanceText,
             rawDistance: distanceValue,
             estimatedFare: fareInfo.displayTotal,
             fareBreakdown: { ...fareInfo.breakdown, total: fareInfo.total }
@@ -1983,10 +2046,13 @@ style.innerHTML = `
         await new Promise<void>((resolve) => window.setTimeout(resolve, delay));
       }
 
+      const controller = new AbortController();
+      const timeout = window.setTimeout(() => controller.abort(), 2500);
       const statusResponse = await fetch(`/api/booking-status?bookingId=${encodeURIComponent(bookingId)}`, {
-        cache: 'no-store',
+        cache: 'no-store', signal: controller.signal,
       }).catch(() => null);
       const status = statusResponse?.ok ? await statusResponse.json().catch(() => null) : null;
+      window.clearTimeout(timeout);
       if (status?.found === true) return true;
     }
 
@@ -2084,32 +2150,7 @@ const handleWhatsAppConfirm = () => {
     )
   );
   const isMobileSummary = isMapActive && isMobileScreen;
-
-  useEffect(() => {
-    if (!forceMapActive || !isMapActive || !isMobileScreen) return;
-
-    const updateMapControlsPosition = () => {
-      const sheetTop = sheetRef.current?.getBoundingClientRect().top;
-      if (sheetTop === undefined) return;
-      setMapControlsBottom(Math.max(76, window.innerHeight - sheetTop + 12));
-    };
-
-    updateMapControlsPosition();
-    window.addEventListener('resize', updateMapControlsPosition);
-    let frame: number | null = null;
-    if (isSheetDragging) {
-      const updateWhileDragging = () => {
-        updateMapControlsPosition();
-        frame = window.requestAnimationFrame(updateWhileDragging);
-      };
-      frame = window.requestAnimationFrame(updateWhileDragging);
-    }
-
-    return () => {
-      window.removeEventListener('resize', updateMapControlsPosition);
-      if (frame !== null) window.cancelAnimationFrame(frame);
-    };
-  }, [forceMapActive, isMapActive, isMobileScreen, isSheetDragging, isKeyboardVisible, sheetPosition, keyboardViewport]);
+  const isTripSummaryMobile = isMapActive && isMobileScreen && step === 4;
 
   const ensurePhoneInputVisible = useCallback(() => {
     const input = phoneInputRef.current;
@@ -2217,8 +2258,8 @@ const handleWhatsAppConfirm = () => {
   }, [isMapActive, onMapActiveChange]);
 
   useEffect(() => {
-    setSheetPosition('half');
-  }, [step, isMapActive]);
+    setSheetPosition(isMobileScreen && isMapActive && (step === 3 || step === 4) ? 'expanded' : 'half');
+  }, [step, isMapActive, isMobileScreen]);
 
   if (submitted) {
     return (
@@ -2305,45 +2346,6 @@ const handleWhatsAppConfirm = () => {
               <span className="text-[9px] text-rose-800  font-bold uppercase tracking-wider">{mapError}</span>
             </div>
           )}
-          {forceMapActive && isMobileScreen && (
-            <div
-              className="pointer-events-none absolute right-4 z-20 flex flex-col items-end gap-3 transition-[bottom] duration-300 ease-in-out"
-              style={{ bottom: `${mapControlsBottom}px` }}
-            >
-              <button
-                type="button"
-                aria-label="Use current location"
-                onClick={handleDesktopUseGPS}
-                className="pointer-events-auto flex h-12 w-12 items-center justify-center rounded-full bg-white text-black shadow-[0_3px_12px_rgba(15,23,42,0.2)] transition-transform active:scale-95"
-              >
-                <Locate size={21} strokeWidth={2.5} />
-              </button>
-              <div className="pointer-events-auto flex w-12 flex-col overflow-hidden rounded-xl bg-white text-black shadow-[0_3px_12px_rgba(15,23,42,0.2)]">
-                <button
-                  type="button"
-                  aria-label="Zoom in"
-                  onClick={() => {
-                    const map = mapInstance.current;
-                    if (map) map.setZoom(Math.min((map.getZoom?.() ?? 12) + 1, 21));
-                  }}
-                  className="flex h-12 items-center justify-center border-b border-slate-100 text-2xl leading-none transition-colors hover:bg-slate-50 active:bg-slate-100"
-                >
-                  +
-                </button>
-                <button
-                  type="button"
-                  aria-label="Zoom out"
-                  onClick={() => {
-                    const map = mapInstance.current;
-                    if (map) map.setZoom(Math.max((map.getZoom?.() ?? 12) - 1, 3));
-                  }}
-                  className="flex h-12 items-center justify-center text-2xl leading-none transition-colors hover:bg-slate-50 active:bg-slate-100"
-                >
-                  −
-                </button>
-              </div>
-            </div>
-          )}
         </div>
       )}
 
@@ -2394,7 +2396,7 @@ const handleWhatsAppConfirm = () => {
           ${isMapActive 
             ? `fixed bottom-0 left-0 right-0 z-30 box-border w-full max-w-none bg-white/95  backdrop-blur-md border-t border-slate-100  flex flex-col gap-2.5 md:relative md:bottom-auto md:left-auto md:right-auto md:z-auto md:bg-transparent  md:backdrop-blur-none md:p-0 md:rounded-none md:shadow-none md:border-t-0 md:h-[460px] md:max-h-[460px] md:flex md:flex-col md:flex-1 md:pr-1 pointer-events-auto
                ${isSheetExpanded 
-                 ? `shadow-[0_-15px_30px_rgba(0,0,0,0.15)] p-4 ${isKeyboardVisible ? 'pb-2' : 'pb-[calc(env(safe-area-inset-bottom,16px)+16px)]'} rounded-t-[2rem] box-border ${sheetPosition === 'expanded' || isKeyboardVisible ? 'h-[85dvh] max-h-[calc(100dvh-env(safe-area-inset-top,0px))] md:h-[460px] md:max-h-[460px]' : 'h-[62dvh] max-h-[calc(100dvh-env(safe-area-inset-top,0px))] md:h-[460px] md:max-h-[460px]'} md:shadow-none md:p-0 md:rounded-none`
+                 ? `shadow-[0_-15px_30px_rgba(0,0,0,0.15)] p-4 ${isKeyboardVisible ? 'pb-2' : 'pb-[calc(env(safe-area-inset-bottom,16px)+16px)]'} rounded-t-[2rem] box-border ${sheetPosition === 'expanded' || isKeyboardVisible ? `${isTripSummaryMobile && !isKeyboardVisible ? 'h-auto max-h-[85dvh]' : 'h-[85dvh] max-h-[calc(100dvh-env(safe-area-inset-top,0px))]'} md:h-[460px] md:max-h-[460px]` : 'h-[62dvh] max-h-[calc(100dvh-env(safe-area-inset-top,0px))] md:h-[460px] md:max-h-[460px]'} md:shadow-none md:p-0 md:rounded-none`
                  : 'shadow-[0_-5px_15px_rgba(0,0,0,0.08)] min-h-[calc(76px+env(safe-area-inset-bottom,0px))] max-h-none p-3 pt-3 pb-[calc(env(safe-area-inset-bottom,16px)+12px)] rounded-t-2xl md:h-[460px] md:max-h-[460px] md:shadow-none md:p-0 md:rounded-none overflow-visible cursor-pointer'
                }` 
             : 'w-full flex flex-col gap-3.5'
@@ -3019,15 +3021,15 @@ const handleWhatsAppConfirm = () => {
 
            {/* Step 4: Summary */}
         {step === 4 && (
-          <div className={`${isMapActive ? 'flex-1 flex flex-col min-h-0 justify-between' : 'space-y-4'} animate-fade-in`}>
+          <div className={`${isMapActive ? (isTripSummaryMobile ? 'flex flex-col min-h-0 justify-start' : 'flex-1 flex flex-col min-h-0 justify-between') : 'space-y-4'} animate-fade-in`}>
             {/* Scrollable Body */}
             <div className={`${isMapActive
-              ? `${isMobileScreen ? 'flex-1 min-h-0 overflow-y-auto pr-1 space-y-2.5 app-scroll pb-14' : 'flex-1 overflow-y-auto pr-1 space-y-2.5 app-scroll pb-2'}`
+              ? `${isTripSummaryMobile ? 'flex-none max-h-[calc(85dvh-150px)] overflow-y-auto pr-1 space-y-1.5 app-scroll pb-2' : isMobileScreen ? 'flex-1 min-h-0 overflow-y-auto pr-1 space-y-2.5 app-scroll pb-14' : 'flex-1 overflow-y-auto pr-1 space-y-2.5 app-scroll pb-2'}`
               : 'space-y-4'
             }`}>
         <div className={`transition-all
           ${isMobileSummary
-            ? 'bg-white border-0 rounded-none p-0 space-y-4'
+            ? 'bg-white border-0 rounded-none p-0 space-y-2'
             : 'bg-slate-50 border border-slate-100 shadow-sm rounded-[2rem] p-5 space-y-4'
           }
         `}>
@@ -3067,7 +3069,7 @@ const handleWhatsAppConfirm = () => {
           </div>
 
           {isMobileSummary ? (
-            <div className="grid grid-cols-3 gap-2 border-y border-slate-100 py-3">
+            <div className="grid grid-cols-3 gap-2 border-y border-slate-100 py-2">
               <div className="min-w-0">
                 <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest block mb-1">Departure</span>
                 <p className="text-[10px] font-bold text-slate-900 truncate">{formData.date}</p>
@@ -3110,7 +3112,7 @@ const handleWhatsAppConfirm = () => {
           )}
 
           <div className={`flex justify-between items-end
-            ${isMobileSummary ? 'pt-1' : 'border-t border-slate-100 pt-4'}
+            ${isMobileSummary ? 'pt-0' : 'border-t border-slate-100 pt-4'}
           `}>
             <div>
               <span className="text-[8px] font-black text-slate-400  uppercase tracking-widest block mb-0.5">Estimated Distance</span>
@@ -3123,7 +3125,7 @@ const handleWhatsAppConfirm = () => {
           </div>
 
           <div className={`text-left
-            ${isMobileSummary ? 'pt-1' : 'border-t border-slate-100 pt-2.5 text-center'}
+            ${isMobileSummary ? 'pt-0' : 'border-t border-slate-100 pt-2.5 text-center'}
           `}>
             <p className={`font-black text-slate-400  uppercase tracking-widest
               ${isMobileSummary ? 'text-[7px] leading-relaxed' : 'text-[9px]'}

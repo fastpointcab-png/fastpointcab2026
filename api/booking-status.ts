@@ -7,9 +7,10 @@ const isRecordedResponse = (data: any, bookingId: string): boolean => {
   return candidates.some((candidate) => {
     if (typeof candidate !== 'object') return false;
     const status = typeof candidate.status === 'string' ? candidate.status.toLowerCase() : '';
-    return asPositive(candidate.found) || asPositive(candidate.exists) || asPositive(candidate.success) ||
-      asPositive(candidate.ok) || ['recorded', 'saved', 'success', 'ok', 'confirmed'].includes(status) ||
-      candidate.bookingId === bookingId;
+    // A generic success/ok only says the lookup request worked, not that a row exists.
+    if (candidate.bookingId && candidate.bookingId !== bookingId) return false;
+    return asPositive(candidate.found) || asPositive(candidate.exists) ||
+      ['recorded', 'saved', 'confirmed'].includes(status);
   });
 };
 

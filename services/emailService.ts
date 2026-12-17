@@ -262,7 +262,7 @@ Need assistance? Call us anytime.
   };
 
   const controller = new AbortController();
-  const timeoutId = window.setTimeout(() => controller.abort(), 20000);
+  const timeoutId = window.setTimeout(() => controller.abort(), details.isLead ? 10000 : 8000);
 
   try {
     const response = await fetch(url, {
