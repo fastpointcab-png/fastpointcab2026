@@ -4,6 +4,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { Menu, X } from 'lucide-react';
 import { preloadRoute } from '../routePreload';
 import { resetHomepageScroll } from '../utils/homeScroll';
+import { LanguageSwitch } from '../i18n';
 
 export const Navbar: React.FC = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -64,7 +65,7 @@ export const Navbar: React.FC = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-20">
           
-          <Link to="/" onClick={handleHomeClick} className="flex items-center group gap-0.5">
+          <Link to="/" onClick={handleHomeClick} translate="no" className="flex items-center group gap-0.5">
              <span className="text-xl font-extrabold tracking-tighter text-slate-900 transition-colors">
               Book  
              </span>
@@ -74,14 +75,14 @@ export const Navbar: React.FC = () => {
           </Link>
 
           {/* Desktop Nav */}
-          <div className="hidden md:flex items-center gap-8">
+          <div className="hidden md:flex items-center gap-3 lg:gap-8">
             {links.map((link) => (
               <Link
                 key={link.path}
                 to={link.path}
                 {...preloadLink(link.path)}
                 onClick={link.path === '/' ? handleHomeClick : undefined}
-                className={`text-[11px] font-bold uppercase tracking-widest transition-all ${
+                className={`text-[11px] font-bold uppercase tracking-normal lg:tracking-widest transition-all ${
                   isActive(link.path) 
                     ? 'text-brand-yellow' 
                     : 'text-slate-500 hover:text-slate-900'
@@ -93,14 +94,16 @@ export const Navbar: React.FC = () => {
             <Link 
               to="/" 
               onClick={handleBookNowClick}
-              className="bg-brand-yellow hover:bg-yellow-400 text-slate-950 px-8 py-3.5 rounded-lg font-bold text-xs uppercase tracking-widest transition-all shadow-md active:scale-95"
+              className="bg-brand-yellow hover:bg-yellow-400 text-slate-950 px-3 lg:px-8 py-3.5 rounded-lg font-bold text-[10px] lg:text-xs uppercase tracking-normal lg:tracking-widest transition-all shadow-md active:scale-95"
             >
               Book Now
             </Link>
+            <LanguageSwitch className="px-2 lg:px-3 py-2 text-[10px] lg:text-xs" />
           </div>
 
           {/* Mobile Menu Button */}
           <div className="md:hidden flex items-center gap-2">
+            <LanguageSwitch className="h-[42px] px-1.5 text-[10px]" />
             <button
               onClick={() => setIsOpen(!isOpen)}
               className={`flex items-center gap-2 px-3 py-2.5 rounded-xl border transition-all duration-300 active:scale-95 ${

@@ -3,6 +3,8 @@ import { ArrowRight, BriefcaseBusiness, Check, Luggage, MapPin, Phone, Snowflake
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { SEO_PAGE_CANDIDATES, SeoPageCandidate } from '../data/seoPageCandidates';
 import { getSeoRelatedLinks } from '../data/seoInternalLinks';
+import { useLanguage } from '../i18n';
+import { getTamilSeoContent, localizeSeoLabel } from '../translations';
 
 const serviceDetails: Record<string, { overview: string; planning: string }> = {
   '/call-taxi-coimbatore': {
@@ -428,14 +430,18 @@ const TempoTravellerRentalPage: React.FC<{
 
 export const SeoLandingPage: React.FC = () => {
   const { pathname } = useLocation();
+  const { language } = useLanguage();
   const page = SEO_PAGE_CANDIDATES.find((candidate) => candidate.path === pathname && candidate.status === 'published');
 
   if (!page) return <Navigate to="/" replace />;
 
-  const copy = getPageCopy(page);
+  const tamilPage = language === 'ta' ? getTamilSeoContent(page) : null;
+  const copy = tamilPage || getPageCopy(page);
   const area = page.category === 'area' ? areaName(page) : 'Coimbatore';
-  const sectionCopy = getSectionCopy(page, area);
-  const relatedLinks = getSeoRelatedLinks(page);
+  const displayArea = language === 'ta' ? localizeSeoLabel(`${area} Taxi Service`).replace(' டாக்ஸி சேவை', '') : area;
+  const sectionCopy = tamilPage?.section || getSectionCopy(page, area);
+  const relatedLinks = getSeoRelatedLinks(page).map((link) => language === 'ta' ? { ...link, label: localizeSeoLabel(link.label) } : link);
+  const displayHeading = tamilPage?.heading || page.heading;
 
   if (pathname === '/tempo-traveller-rental-coimbatore') {
     return <TempoTravellerRentalPage copy={copy} relatedLinks={relatedLinks} />;
@@ -447,13 +453,13 @@ export const SeoLandingPage: React.FC = () => {
         <nav aria-label="Breadcrumb" className="pt-6 text-xs font-semibold text-slate-500 md:pt-8">
           <Link to="/" className="transition-colors hover:text-[#FF5F68]">Home</Link>
           <span className="mx-2" aria-hidden="true">/</span>
-          <span className="text-[#0B1733]">{page.heading}</span>
+          <span className="text-[#0B1733]">{displayHeading}</span>
         </nav>
         <header className="max-w-4xl pb-10 pt-10 md:pb-14 md:pt-16">
           <p className="mb-3 text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#FF5F68]">
-            {page.category === 'area' ? `${area} travel planning` : 'Coimbatore taxi booking'}
+            {language === 'ta' ? `${displayArea} பயணத் திட்டம்` : page.category === 'area' ? `${area} travel planning` : 'Coimbatore taxi booking'}
           </p>
-          <h1 className="text-4xl font-extrabold leading-tight tracking-[-0.035em] text-[#0B1733] md:text-6xl">{page.heading}</h1>
+          <h1 className="text-4xl font-extrabold leading-tight tracking-[-0.035em] text-[#0B1733] md:text-6xl">{displayHeading}</h1>
           <p className="mt-5 max-w-2xl text-base font-medium leading-7 text-slate-600 md:text-lg">{copy.overview}</p>
           <div className="mt-7 flex flex-col gap-3 sm:flex-row">
             <Link to="/" state={{ scrollToBook: true }} className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#FF5F68] px-6 py-3.5 text-[11px] font-extrabold uppercase tracking-[0.12em] text-white transition-colors hover:bg-[#F04F59]">
@@ -469,7 +475,7 @@ export const SeoLandingPage: React.FC = () => {
           <div className="grid gap-8 md:grid-cols-2 md:gap-12">
             <div>
               <p className="mb-3 text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#FF5F68]">Plan your trip</p>
-              <h2 id="booking-details" className="text-2xl font-extrabold tracking-tight text-[#0B1733] md:text-3xl">Useful details for {area} taxi booking</h2>
+              <h2 id="booking-details" className="text-2xl font-extrabold tracking-tight text-[#0B1733] md:text-3xl">{language === 'ta' ? `${displayArea} டாக்ஸி பதிவுக்கான பயனுள்ள விவரங்கள்` : `Useful details for ${area} taxi booking`}</h2>
               <p className="mt-4 text-sm font-medium leading-7 text-slate-600">{copy.planning}</p>
             </div>
             <ul className="space-y-4 text-sm font-medium leading-6 text-slate-600">

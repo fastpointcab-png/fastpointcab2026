@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { CheckCircle2, MessageCircle } from 'lucide-react';
 import { BookingDetails, TripType } from '../types';
+import { LanguageSwitch } from '../i18n';
 
 export const BookingConfirmed: React.FC = () => {
   const location = useLocation();
@@ -39,7 +40,8 @@ export const BookingConfirmed: React.FC = () => {
   };
 
   return (
-    <main className="flex min-h-[100dvh] items-center justify-center bg-white px-6">
+    <main className="booking-confirmed relative flex min-h-[100dvh] items-center justify-center bg-white px-6">
+      <LanguageSwitch className="absolute right-5 top-[max(1rem,env(safe-area-inset-top))] px-3 py-2 text-xs" />
       <div className="w-full max-w-sm text-center animate-fade-in">
         <div className="booking-confirmed-icon relative mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-green-500/10 text-green-500">
           <CheckCircle2 size={40} className="booking-confirmed-mark" />

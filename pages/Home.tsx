@@ -3,8 +3,10 @@ import { BookingForm } from '../components/BookingForm';
 import { SERVICES_DATA, TESTIMONIALS_DATA } from '../constants';
 import { ArrowRight, Star, MapPin, CheckCircle, Users } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { useLanguage } from '../i18n';
 
 export const Home: React.FC<{ onBookingMapChange?: (active: boolean) => void }> = ({ onBookingMapChange }) => {
+  const { language } = useLanguage();
   const feedbackCloneCount = 3;
   const [feedbackIndex, setFeedbackIndex] = useState(feedbackCloneCount);
   const [visibleReviews, setVisibleReviews] = useState(3);
@@ -86,13 +88,13 @@ export const Home: React.FC<{ onBookingMapChange?: (active: boolean) => void }> 
       <div className="mb-5 flex gap-1 text-[#FF5F68]" aria-label={`${t.rating} out of 5 stars`}>
         {[...Array(t.rating)].map((_, i) => <Star key={i} size={15} fill="currentColor" strokeWidth={1.8} aria-hidden="true" />)}
       </div>
-      <p className="mb-7 flex-1 text-sm font-medium leading-7 text-slate-700 ">"{t.comment}"</p>
+      <p translate="no" className="mb-7 flex-1 text-sm font-medium leading-7 text-slate-700 ">"{t.comment}"</p>
       <div className="flex items-center gap-3 border-t border-slate-100 pt-5 ">
         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#FF5F68] text-xs font-extrabold text-white">
           {t.name.charAt(0)}
         </div>
         <div>
-          <h4 className="text-sm font-extrabold text-[#0B1733] ">{t.name}</h4>
+          <h4 translate="no" className="text-sm font-extrabold text-[#0B1733] ">{t.name}</h4>
           <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500 ">{t.role}</span>
         </div>
       </div>
@@ -109,7 +111,7 @@ export const Home: React.FC<{ onBookingMapChange?: (active: boolean) => void }> 
   return (
     <div className="flex flex-col w-full overflow-hidden bg-white  transition-colors">
       {/* Hero Section */}
-       <section className="relative min-h-[50vh] lg:min-h-[85vh] flex items-start lg:items-center bg-white  overflow-hidden pt-5 pb-10 lg:py-0">
+       <section className="relative md:min-h-[50vh] lg:min-h-[85vh] flex items-start lg:items-center bg-white overflow-hidden pt-5 pb-4 md:pb-10 lg:py-0">
         <div className="absolute inset-0 z-0">
           <div className="absolute top-[-5%] right-[-5%] w-[600px] h-[600px] bg-brand-yellow/5 rounded-full blur-[120px]"></div>
           <div className="absolute bottom-[-10%] left-[-5%] w-[400px] h-[400px] bg-slate-50  rounded-full blur-[100px]"></div>
@@ -124,11 +126,16 @@ export const Home: React.FC<{ onBookingMapChange?: (active: boolean) => void }> 
               </div>
 
             <div className="space-y-4 md:space-y-6">
-  <h1 className="text-3xl sm:text-4xl md:text-6xl lg:text-7xl 
-                 font-extrabold text-slate-900  
-                 leading-tight md:leading-[1.1] tracking-tight">
-    Nearby Taxi Booking<br />
-    <span className="text-brand-yellow">Coimbatore</span>
+  <h1 className={`text-3xl sm:text-4xl md:text-6xl lg:text-7xl font-extrabold text-slate-900 leading-tight md:leading-[1.1] tracking-tight ${language === 'ta' ? 'lg:text-[clamp(1.6rem,2.5vw,2.75rem)] lg:font-bold lg:leading-[1.15]' : ''}`}>
+    {language === 'ta' ? (
+      <span translate="no" className="hidden lg:block max-w-full whitespace-normal">
+        அருகிலேயே டாக்ஸி பதிவு<br />
+        <span className="text-brand-yellow">கோயம்புத்தூர்</span>
+      </span>
+    ) : <>
+      Nearby Taxi Booking<br />
+      <span className="text-brand-yellow">Coimbatore</span>
+    </>}
   </h1>
 
   <p className="text-base sm:text-lg md:text-xl 
@@ -172,12 +179,12 @@ export const Home: React.FC<{ onBookingMapChange?: (active: boolean) => void }> 
       </section>
 
       {/* App-Style Quote / Trust Highlights */}
-      <section className="select-none bg-white pt-[80px] pb-0 sm:pt-[80px] sm:pb-0 md:pt-14 md:pb-0 lg:pt-16">
+      <section className="select-none bg-white pt-12 pb-0 sm:pt-[80px] sm:pb-0 md:pt-14 md:pb-0 lg:pt-16">
         <div className="container mx-auto max-w-7xl px-4 text-center sm:px-6">
           <div className="mx-auto mb-5 h-1 w-14 rounded-full bg-[#FF5F68]"></div>
 
-          <h2 className="mx-auto max-w-5xl text-2xl font-extrabold leading-tight tracking-[-0.025em] text-[#0B1733] sm:text-3xl md:text-4xl lg:text-5xl">
-            Local ride ah? Outstation ah? <span className="text-[#FF5F68]">Travel Anytime!</span>
+          <h2 className={`mx-auto max-w-5xl text-2xl font-extrabold leading-tight tracking-[-0.025em] text-[#0B1733] sm:text-3xl md:text-4xl lg:text-5xl ${language === 'ta' ? 'max-sm:text-[clamp(18px,5.55vw,22px)] max-sm:leading-[30px]' : ''}`}>
+            {language === 'ta' ? <span translate="no">உள்ளூரா? வெளியூரா?<br /><span className="text-[#FF5F68]">எந்நேரமும் பயணிக்கலாம்!</span></span> : <>Local ride ah? Outstation ah? <span className="text-[#FF5F68]">Travel Anytime!</span></>}
           </h2>
 
           <div className="mx-auto mt-7 hidden w-full max-w-2xl grid-cols-1 gap-3 sm:grid sm:grid-cols-2 sm:gap-4">

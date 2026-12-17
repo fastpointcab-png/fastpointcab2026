@@ -78,7 +78,7 @@ const App: React.FC = () => {
           </React.Suspense>
         </main>
         {!isBookingConfirmed && (
-          <div className={isBookATripPage ? 'book-a-trip-desktop-chrome' : undefined}>
+          <div className={isBookATripPage ? 'book-a-trip-desktop-chrome' : pathname === '/' ? 'max-md:pb-[calc(12px+env(safe-area-inset-bottom,0px))]' : undefined}>
             <Footer />
           </div>
         )}

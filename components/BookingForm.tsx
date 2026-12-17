@@ -4,6 +4,7 @@ import { MapPin, User, Phone, Smartphone, Car, Calendar, Clock, ArrowRight, Arro
 import { useNavigate } from 'react-router-dom';
 import { sendBookingEmail } from '../services/emailService';
 import { motion } from 'framer-motion';
+import { LanguageSwitch, localizedAlert, useLanguage } from '../i18n';
 
 declare const google: any;
 
@@ -623,7 +624,7 @@ const LocationSearchOverlay = ({ type, onSelect, onClose, googleLoaded, initialV
   }, [query]);
 
   return (
-    <div className="fixed inset-0 bg-white  z-[9999] flex flex-col animate-in slide-in-from-bottom-5 duration-300 h-[100dvh] overflow-hidden">
+    <div className="mobile-search-overlay fixed inset-0 bg-white z-[9999] flex flex-col animate-in slide-in-from-bottom-5 duration-300 h-[100dvh] overflow-hidden">
       <style>{`
         .mobile-search-active nav {
           display: none !important;
@@ -726,7 +727,7 @@ const LocationSearchOverlay = ({ type, onSelect, onClose, googleLoaded, initialV
                   const lng = typeof placeDetails.geometry?.location?.lng === 'function' ? placeDetails.geometry.location.lng() : placeDetails.geometry?.location?.lng;
                   
                   if (!placeDetails.geometry || !placeDetails.place_id || typeof lat !== 'number' || typeof lng !== 'number' || isNaN(lat) || isNaN(lng)) {
-                    alert("Selected location details are incomplete or invalid. Please select a specific address.");
+                    localizedAlert("Selected location details are incomplete or invalid. Please select a specific address.");
                     setLoadingItem(false);
                     return;
                   }
@@ -753,18 +754,18 @@ const LocationSearchOverlay = ({ type, onSelect, onClose, googleLoaded, initialV
 
               <div className="flex-1 min-w-0">
                 <div className="text-[14px] font-semibold text-[#FF6467]  leading-5">
-                  {p.structured_formatting?.main_text || p.description}
+                  <span translate="no">{p.structured_formatting?.main_text || p.description}</span>
                 </div>
 
                 <div className="text-[12px] text-slate-900  mt-1 leading-5 break-words font-medium">
-                  {p.structured_formatting?.secondary_text || p.description}
+                  <span translate="no">{p.structured_formatting?.secondary_text || p.description}</span>
                 </div>
               </div>
             </button>
           ))
         ) : query ? (
           <div className="p-6 text-center text-slate-400  text-xs font-semibold">
-            No matching locations found for "{query}"
+            No matching locations found for "<span translate="no">{query}</span>"
           </div>
         ) : (
           <div className="p-6 text-center text-slate-400  text-xs font-semibold">
@@ -777,6 +778,7 @@ const LocationSearchOverlay = ({ type, onSelect, onClose, googleLoaded, initialV
 };
 
 export const BookingForm: React.FC<{ forceMapActive?: boolean; onMapBack?: () => void; onMapActiveChange?: (active: boolean) => void }> = ({ forceMapActive = false, onMapBack, onMapActiveChange }) => {
+  const { language } = useLanguage();
   const navigate = useNavigate();
   const [step, setStep] = useState(1);
   const stepRef = useRef(1);
@@ -818,6 +820,7 @@ export const BookingForm: React.FC<{ forceMapActive?: boolean; onMapBack?: () =>
   const sheetSnapFrameRef = useRef<number | null>(null);
   const sheetCleanupTimerRef = useRef<number | null>(null);
   const [isSheetDragging, setIsSheetDragging] = useState(false);
+  const [mapControlsBottom, setMapControlsBottom] = useState(88);
 
   const getSheetHeights = () => {
     const viewportHeight = window.visualViewport?.height || window.innerHeight;
@@ -1422,7 +1425,7 @@ style.innerHTML = `
             const lng = typeof place.geometry?.location?.lng === 'function' ? place.geometry.location.lng() : place.geometry?.location?.lng;
 
             if (!place.geometry || !place.place_id || typeof lat !== 'number' || typeof lng !== 'number' || isNaN(lat) || isNaN(lng)) {
-              alert("Selected location details are incomplete or invalid. Please select a specific address.");
+              localizedAlert("Selected location details are incomplete or invalid. Please select a specific address.");
               if (pickupRef.current) pickupRef.current.value = '';
               setFormData(prev => ({ ...prev, pickup: '', pickupData: undefined }));
               return;
@@ -1449,7 +1452,7 @@ style.innerHTML = `
             const lng = typeof place.geometry?.location?.lng === 'function' ? place.geometry.location.lng() : place.geometry?.location?.lng;
 
             if (!place.geometry || !place.place_id || typeof lat !== 'number' || typeof lng !== 'number' || isNaN(lat) || isNaN(lng)) {
-              alert("Selected location details are incomplete or invalid. Please select a specific address.");
+              localizedAlert("Selected location details are incomplete or invalid. Please select a specific address.");
               if (dropRef.current) dropRef.current.value = '';
               setFormData(prev => ({ ...prev, drop: '', dropData: undefined }));
               return;
@@ -1789,11 +1792,11 @@ style.innerHTML = `
 
     const isRental = formData.tripType === TripTypeRental;
     if (isRental && !formData.localPackage) {
-      alert("Please select a local package.");
+      localizedAlert("Please select a local package.");
       return;
     }
     if (!p || (!d && !isRental)) {
-      alert(isRental ? "Please enter pickup location." : "Please enter pickup and destination.");
+      localizedAlert(isRental ? "Please enter pickup location." : "Please enter pickup and destination.");
       return;
     }
 
@@ -1997,13 +2000,13 @@ style.innerHTML = `
     const phoneRegex = /^[6-9]\d{9}$/;
 
     if (!phoneRegex.test(phone)) {
-      alert("Please enter a valid 10-digit Indian phone number.");
+      localizedAlert("Please enter a valid 10-digit Indian phone number.");
       return;
     }
 
     const dateTimeError = getDateTimeRequiredValidationError();
     if (dateTimeError) {
-      alert(dateTimeError);
+      localizedAlert(dateTimeError);
       return;
     }
 
@@ -2029,13 +2032,13 @@ style.innerHTML = `
           isSubmittingRef.current = false;
           const fallbackBooking = { ...formData, leadId: bookingId };
           openBookingWhatsAppFallback(fallbackBooking, 'Booking status unconfirmed');
-          alert('We could not verify this booking yet. Your booking ID remains unchanged. Please contact us or use WhatsApp to share the booking details.');
+          localizedAlert('We could not verify this booking yet. Your booking ID remains unchanged. Please contact us or use WhatsApp to share the booking details.');
         }
       } else {
         isSubmittingRef.current = false;
         leadSentRef.current = true;
         openBookingWhatsAppFallback({ ...formData, leadId: bookingId }, 'Booking persistence failed');
-        alert(typeof result !== 'boolean' && result.error
+        localizedAlert(typeof result !== 'boolean' && result.error
           ? result.error
           : "Booking failed. Please try again.");
       }
@@ -2044,7 +2047,7 @@ style.innerHTML = `
       isSubmittingRef.current = false;
       leadSentRef.current = true;
       openBookingWhatsAppFallback({ ...formData, leadId: bookingIdRef.current || undefined }, 'Booking persistence failed');
-      alert("Error sending booking. Check console.");
+      localizedAlert("Error sending booking. Check console.");
     } finally {
       setLoading(false);
     }
@@ -2081,6 +2084,32 @@ const handleWhatsAppConfirm = () => {
     )
   );
   const isMobileSummary = isMapActive && isMobileScreen;
+
+  useEffect(() => {
+    if (!forceMapActive || !isMapActive || !isMobileScreen) return;
+
+    const updateMapControlsPosition = () => {
+      const sheetTop = sheetRef.current?.getBoundingClientRect().top;
+      if (sheetTop === undefined) return;
+      setMapControlsBottom(Math.max(76, window.innerHeight - sheetTop + 12));
+    };
+
+    updateMapControlsPosition();
+    window.addEventListener('resize', updateMapControlsPosition);
+    let frame: number | null = null;
+    if (isSheetDragging) {
+      const updateWhileDragging = () => {
+        updateMapControlsPosition();
+        frame = window.requestAnimationFrame(updateWhileDragging);
+      };
+      frame = window.requestAnimationFrame(updateWhileDragging);
+    }
+
+    return () => {
+      window.removeEventListener('resize', updateMapControlsPosition);
+      if (frame !== null) window.cancelAnimationFrame(frame);
+    };
+  }, [forceMapActive, isMapActive, isMobileScreen, isSheetDragging, isKeyboardVisible, sheetPosition, keyboardViewport]);
 
   const ensurePhoneInputVisible = useCallback(() => {
     const input = phoneInputRef.current;
@@ -2276,6 +2305,45 @@ const handleWhatsAppConfirm = () => {
               <span className="text-[9px] text-rose-800  font-bold uppercase tracking-wider">{mapError}</span>
             </div>
           )}
+          {forceMapActive && isMobileScreen && (
+            <div
+              className="pointer-events-none absolute right-4 z-20 flex flex-col items-end gap-3 transition-[bottom] duration-300 ease-in-out"
+              style={{ bottom: `${mapControlsBottom}px` }}
+            >
+              <button
+                type="button"
+                aria-label="Use current location"
+                onClick={handleDesktopUseGPS}
+                className="pointer-events-auto flex h-12 w-12 items-center justify-center rounded-full bg-white text-black shadow-[0_3px_12px_rgba(15,23,42,0.2)] transition-transform active:scale-95"
+              >
+                <Locate size={21} strokeWidth={2.5} />
+              </button>
+              <div className="pointer-events-auto flex w-12 flex-col overflow-hidden rounded-xl bg-white text-black shadow-[0_3px_12px_rgba(15,23,42,0.2)]">
+                <button
+                  type="button"
+                  aria-label="Zoom in"
+                  onClick={() => {
+                    const map = mapInstance.current;
+                    if (map) map.setZoom(Math.min((map.getZoom?.() ?? 12) + 1, 21));
+                  }}
+                  className="flex h-12 items-center justify-center border-b border-slate-100 text-2xl leading-none transition-colors hover:bg-slate-50 active:bg-slate-100"
+                >
+                  +
+                </button>
+                <button
+                  type="button"
+                  aria-label="Zoom out"
+                  onClick={() => {
+                    const map = mapInstance.current;
+                    if (map) map.setZoom(Math.max((map.getZoom?.() ?? 12) - 1, 3));
+                  }}
+                  className="flex h-12 items-center justify-center text-2xl leading-none transition-colors hover:bg-slate-50 active:bg-slate-100"
+                >
+                  −
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -2307,6 +2375,12 @@ const handleWhatsAppConfirm = () => {
         >
           <ArrowLeft size={18} className="text-slate-700  stroke-[3px]" />
         </button>
+      )}
+
+      {isMapActive && (
+        <div className="fixed right-3 top-[calc(env(safe-area-inset-top,0px)+12px)] z-[90] md:hidden">
+          <LanguageSwitch className="h-11 px-2 text-[10px] shadow-sm" />
+        </div>
       )}
 
       <div 
@@ -2356,8 +2430,9 @@ const handleWhatsAppConfirm = () => {
           <div className="flex flex-col text-left space-y-2 mb-3 select-none animate-fade-in px-1 lg:hidden">
             {/* Display Headings */}
             <div className="space-y-1">
-              <h1 className="text-3xl font-extrabold text-slate-900  leading-[1.1] tracking-tight">
-                Need a Ride? Book a Taxi Nearby
+              <h1 className={`text-3xl font-extrabold text-slate-900 leading-[1.1] tracking-tight ${language === 'ta' ? 'max-md:text-[clamp(15px,4.65vw,21px)] max-md:font-semibold max-md:leading-[33px] max-md:tracking-[-0.01em]' : ''}`}>
+                {language === 'ta' && <span translate="no" className="md:hidden">டாக்ஸி வேண்டுமா?<br />அருகிலேயே பதிவு செய்யுங்கள்</span>}
+                <span className={language === 'ta' ? 'hidden md:inline' : undefined}>Need a Ride? Book a Taxi Nearby</span>
               </h1>
             </div>
           </div>
@@ -2551,12 +2626,12 @@ const handleWhatsAppConfirm = () => {
                   const phone = formData.phone.trim();
                   const phoneRegex = /^[6-9]\d{9}$/;
                   if (!phoneRegex.test(phone)) {
-                    alert("Please enter a valid 10-digit Indian mobile number.");
+                    localizedAlert("Please enter a valid 10-digit Indian mobile number.");
                     return;
                   }
                   const dateTimeError = getDateTimeRequiredValidationError();
                   if (dateTimeError) {
-                    alert(dateTimeError);
+                    localizedAlert(dateTimeError);
                     return;
                   }
                   setStep(3);
@@ -2656,17 +2731,23 @@ const handleWhatsAppConfirm = () => {
 
 
           {/* Unified App-Style Route Selector Card */}
-          <div className="space-y-3 animate-fade-in select-none">
+          <div className={`${isMapActive ? 'relative space-y-3' : 'relative flex flex-col gap-4 md:block md:space-y-3 md:gap-0'} animate-fade-in select-none`}>
+            {(!isMapActive || isMobileScreen) && formData.tripType !== TripTypeRental && (
+              <span aria-hidden="true" className="pointer-events-none absolute left-[27px] top-8 bottom-8 z-10 w-px bg-black md:hidden" />
+            )}
             {/* Pickup Location Card */}
             <div 
               onClick={() => openLocationSearch('pickup')}
-              className="relative bg-white  border border-slate-200/50  rounded-2xl p-4 flex items-center gap-3 shadow-sm hover:border-slate-300  transition-all cursor-pointer min-h-[48px]"
+              className={isMapActive && !isMobileScreen
+                ? 'relative flex min-h-[48px] cursor-pointer items-center gap-3 rounded-2xl border border-slate-200/50 bg-white p-4 shadow-sm transition-all hover:border-slate-300'
+                : 'relative flex min-h-[64px] cursor-pointer items-center gap-4 rounded-xl border-0 bg-[#F4F4F4] px-4 py-3 shadow-none transition-all md:min-h-[48px] md:gap-3 md:rounded-2xl md:border md:border-slate-200/50 md:bg-white md:p-4 md:shadow-sm md:hover:border-slate-300'}
             >
-              <MapPin className="text-brand-yellow shrink-0" size={18} />
+              {(isMobileScreen || !isMapActive) && <span aria-hidden="true" className="relative z-20 flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full bg-[#171717] md:hidden"><span className="h-[7px] w-[7px] rounded-full bg-white" /></span>}
+              <MapPin className={`text-brand-yellow shrink-0 ${isMobileScreen || !isMapActive ? 'hidden md:block' : ''}`} size={18} />
               <div className="flex-1 min-w-0 text-left">
-                <span className="block text-[8px] font-black text-slate-400  uppercase tracking-widest mb-0.5">Pickup Location</span>
-                <div className={`text-xs font-bold line-clamp-2 break-words whitespace-normal text-left leading-snug ${formData.pickup ? 'text-slate-800 ' : 'text-slate-400 '}`}>
-                  {formData.pickup || "Enter Pickup Location"}
+                <span className={`${isMobileScreen ? 'hidden ' : !isMapActive ? 'hidden md:block ' : 'block '}text-[8px] font-black text-slate-400 uppercase tracking-widest mb-0.5`}>Pickup Location</span>
+                <div className={`line-clamp-2 break-words whitespace-normal text-left leading-snug ${isMobileScreen ? 'text-sm font-medium ' : !isMapActive ? 'text-sm font-medium md:text-xs md:font-bold ' : 'text-xs font-bold '}${formData.pickup ? 'text-slate-800' : isMobileScreen || !isMapActive ? 'text-[#5B5B5B] md:text-slate-400' : 'text-slate-400'}`}>
+                  {formData.pickup ? <span translate="no">{formData.pickup}</span> : "Enter Pickup Location"}
                 </div>
               </div>
               
@@ -2714,15 +2795,18 @@ const handleWhatsAppConfirm = () => {
               /* Destination Card */
               <div 
                 onClick={() => openLocationSearch('drop')}
-                className="relative bg-white  border border-slate-200/50  rounded-2xl p-4 flex items-center gap-3 shadow-sm hover:border-slate-300  transition-all cursor-pointer min-h-[48px]"
+                className={isMapActive && !isMobileScreen
+                  ? 'relative flex min-h-[48px] cursor-pointer items-center gap-3 rounded-2xl border border-slate-200/50 bg-white p-4 shadow-sm transition-all hover:border-slate-300'
+                  : 'relative flex min-h-[64px] cursor-pointer items-center gap-4 rounded-xl border-0 bg-[#F4F4F4] px-4 py-3 shadow-none transition-all md:min-h-[48px] md:gap-3 md:rounded-2xl md:border md:border-slate-200/50 md:bg-white md:p-4 md:shadow-sm md:hover:border-slate-300'}
               >
-                <div className="w-4.5 h-4.5 rounded-full border-2 border-rose-500 flex items-center justify-center shrink-0">
+                {(isMobileScreen || !isMapActive) && <span aria-hidden="true" className="relative z-20 flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-[2px] bg-[#171717] md:hidden"><span className="h-[7px] w-[7px] bg-white" /></span>}
+                <div className={`w-4.5 h-4.5 rounded-full border-2 border-rose-500 flex items-center justify-center shrink-0 ${isMobileScreen || !isMapActive ? 'hidden md:flex' : ''}`}>
                   <div className="w-1.5 h-1.5 rounded-full bg-rose-500" />
                 </div>
                 <div className="flex-1 min-w-0 text-left">
-                  <span className="block text-[8px] font-black text-slate-400  uppercase tracking-widest mb-0.5">Destination</span>
-                  <div className={`text-xs font-bold line-clamp-2 break-words whitespace-normal text-left leading-snug ${formData.drop ? 'text-slate-800 ' : 'text-slate-400 '}`}>
-                    {formData.drop || "Enter Destination"}
+                  <span className={`${isMobileScreen ? 'hidden ' : !isMapActive ? 'hidden md:block ' : 'block '}text-[8px] font-black text-slate-400 uppercase tracking-widest mb-0.5`}>Destination</span>
+                  <div className={`line-clamp-2 break-words whitespace-normal text-left leading-snug ${isMobileScreen ? 'text-sm font-medium ' : !isMapActive ? 'text-sm font-medium md:text-xs md:font-bold ' : 'text-xs font-bold '}${formData.drop ? 'text-slate-800' : isMobileScreen || !isMapActive ? 'text-[#5B5B5B] md:text-slate-400' : 'text-slate-400'}`}>
+                    {formData.drop ? <span translate="no">{formData.drop}</span> : "Enter Destination"}
                   </div>
                 </div>
                 {formData.drop && (
@@ -2920,7 +3004,7 @@ const handleWhatsAppConfirm = () => {
               className="flex-1 bg-[#FF7075] hover:bg-[#FF6467] text-white font-bold py-4 rounded-2xl shadow-lg shadow-[#FF7075]/20 uppercase tracking-widest text-xs active:scale-95 transition-all"
               onClick={() => {
                 if (!formData.vehicleType) {
-                  alert("Please select a vehicle.");
+                  localizedAlert("Please select a vehicle.");
                   return;
                 }
                 setStep(4);
@@ -2968,11 +3052,11 @@ const handleWhatsAppConfirm = () => {
               `}>
                 <div className={isMobileSummary ? 'pb-3 border-b border-slate-100' : ''}>
                   <span className="text-[8px] font-black text-slate-400  uppercase tracking-widest block mb-0.5">Pickup</span>
-                  <p className={`text-[10px] font-bold text-slate-900 leading-snug ${isMobileSummary ? 'line-clamp-2' : ''}`}>{formData.pickup}</p>
+                  <p translate="no" className={`text-[10px] font-bold text-slate-900 leading-snug ${isMobileSummary ? 'line-clamp-2' : ''}`}>{formData.pickup}</p>
                 </div>
                 <div className={isMobileSummary ? 'pt-3' : ''}>
                   <span className="text-[8px] font-black text-slate-400  uppercase tracking-widest block mb-0.5">Destination</span>
-                  <p className={`text-[10px] font-bold text-slate-900 leading-snug ${isMobileSummary ? 'line-clamp-2' : ''}`}>
+                  <p translate={formData.tripType === TripTypeRental ? undefined : 'no'} className={`text-[10px] font-bold text-slate-900 leading-snug ${isMobileSummary ? 'line-clamp-2' : ''}`}>
                     {formData.tripType === TripTypeRental
                       ? LOCAL_PACKAGES.find(p => p.id === formData.localPackage)?.label
                       : formData.drop}
