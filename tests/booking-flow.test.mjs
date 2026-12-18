@@ -51,6 +51,39 @@ test('confirmed response follows Sheets acknowledgement and Brevo acceptance', a
   assert.equal(res.body.emailAccepted, true);
 });
 
+test('existing Apps Script result success receipt triggers confirmed email', async () => {
+  let emails = 0;
+  globalThis.fetch = async (url) => {
+    if (url === 'https://sheet.test') return new Response(JSON.stringify({ result: 'success' }));
+    emails++;
+    return new Response(JSON.stringify({ messageId: 'confirmed-result' }), { status: 201 });
+  };
+  const res = response();
+  await createBooking(request('result-success-1'), res);
+  assert.equal(res.code, 201);
+  assert.equal(res.body.persisted, true);
+  assert.equal(res.body.emailAccepted, true);
+  assert.equal(emails, 1);
+});
+
+test('existing Apps Script result success receipt triggers abandoned email', async () => {
+  let emails = 0;
+  globalThis.fetch = async (url) => {
+    if (url === 'https://sheet.test') return new Response(JSON.stringify({ result: 'success' }));
+    emails++;
+    return new Response(JSON.stringify({ messageId: 'abandoned-result' }), { status: 201 });
+  };
+  const req = request('result-success-lead-1');
+  req.body.bookingId = 'result-success-lead-1';
+  req.body.emailContent.subject = 'ABANDONED LEAD: 9876543210';
+  const res = response();
+  await saveAbandonedBooking(req, res);
+  assert.equal(res.code, 201);
+  assert.equal(res.body.persisted, true);
+  assert.equal(res.body.emailAccepted, true);
+  assert.equal(emails, 1);
+});
+
 test('email attempt completes in the same invocation', async () => {
   let emails = 0;
   globalThis.fetch = async (url, init) => {

@@ -111,7 +111,7 @@ export default async function handler(req: any, res: any) {
       res.status(502).json({ error: 'Booking could not be recorded', bookingId, uncertain: !sheetResponse.ok });
       return;
     }
-    const acknowledged = sheetBody?.persisted === true || sheetBody?.success === true || sheetBody?.ok === true;
+    const acknowledged = sheetBody?.persisted === true || sheetBody?.success === true || sheetBody?.ok === true || sheetBody?.result === 'success';
     if (!acknowledged || (sheetBody?.bookingId && sheetBody.bookingId !== bookingId)) {
       console.error('Abandoned booking sheet response did not verify persistence', { bookingId });
       res.status(502).json({ error: 'Booking status is uncertain', bookingId, uncertain: true });
