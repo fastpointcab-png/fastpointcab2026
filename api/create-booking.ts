@@ -1,5 +1,5 @@
-import { waitUntil } from '@vercel/functions';
-import { sendBrevoNotification, validEmailContent } from './booking-delivery';
+import { validEmailContent } from './booking-delivery';
+import { notifySavedBooking } from './booking-notification';
 
 const REQUEST_TIMEOUT_MS = 6000;
 const MAX_PAYLOAD_BYTES = 150_000;
@@ -108,6 +108,6 @@ export default async function handler(req: any, res: any) {
 
   // Vercel keeps this registered task alive after the response; a bare promise
   // would be dropped when the serverless invocation ends.
-  waitUntil(sendBrevoNotification(bookingId, emailContent, 'confirmed').then(() => undefined));
-  res.status(201).json({ ok: true, bookingId, persisted: true, emailAccepted: false, emailPending: true });
+  const email = await notifySavedBooking(bookingId, emailContent, 'confirmed');
+  res.status(201).json({ ok: true, bookingId, persisted: true, ...email });
 }

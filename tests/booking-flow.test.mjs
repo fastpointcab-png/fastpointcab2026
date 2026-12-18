@@ -4,6 +4,8 @@ import { build } from 'esbuild';
 
 const pending = [];
 globalThis.__bookingTasks = pending;
+const contextSymbol = Symbol.for('@vercel/request-context');
+globalThis[contextSymbol] = { get: () => ({ waitUntil: promise => pending.push(promise) }) };
 const bundleHandler = async (entryPoint) => {
 const bundled = await build({
   entryPoints: [entryPoint],
@@ -68,6 +70,27 @@ test('confirmed response follows Sheets acknowledgement, not slow Brevo', async 
   assert.equal(emailDone, true);
 });
 
+test('email attempt completes when waitUntil context is unavailable', async () => {
+  const context = globalThis[contextSymbol];
+  delete globalThis[contextSymbol];
+  let emails = 0;
+  globalThis.fetch = async (url, init) => {
+    if (url === 'https://sheet.test') return new Response(JSON.stringify({ success: true, bookingId: JSON.parse(init.body).bookingId }));
+    emails++;
+    return new Response(JSON.stringify({ messageId: 'fallback-message' }), { status: 201 });
+  };
+  try {
+    const res = response();
+    await createBooking(request('no-context-1'), res);
+    assert.equal(res.body.persisted, true);
+    assert.equal(res.body.emailAccepted, true);
+    assert.equal(res.body.emailPending, false);
+    assert.equal(emails, 1);
+  } finally {
+    globalThis[contextSymbol] = context;
+  }
+});
+
 test('normal mocked Sheets latency confirms within two seconds despite slow email', async () => {
   let emailDone = false;
   globalThis.fetch = async (url, init) => {
@@ -119,6 +142,20 @@ test('unverified Sheets response cannot confirm a booking or send email', async 
   await createBooking(request('unverified-1'), res);
   assert.equal(res.body.persisted, undefined);
   assert.equal(res.body.uncertain, true);
+  assert.equal(emails, 0);
+});
+
+test('an upstream duplicate receipt does not trigger a second email', async () => {
+  let emails = 0;
+  globalThis.fetch = async (url, init) => {
+    if (url === 'https://sheet.test') return new Response(JSON.stringify({ success: true, bookingId: JSON.parse(init.body).bookingId, duplicate: true }));
+    emails++;
+    return new Response('{}', { status: 201 });
+  };
+  const res = response();
+  await createBooking(request('duplicate-1'), res);
+  assert.equal(res.body.persisted, true);
+  assert.equal(res.body.duplicate, true);
   assert.equal(emails, 0);
 });
 

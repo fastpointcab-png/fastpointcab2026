@@ -27,6 +27,7 @@ export const sendBrevoNotification = async (bookingId: string, content: EmailCon
   for (let attempt = 1; attempt <= 3; attempt++) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 5000);
+    let retryDelayMs = 500 * attempt;
     try {
       const response = await fetch('https://api.brevo.com/v3/smtp/email', {
         method: 'POST',
@@ -43,7 +44,9 @@ export const sendBrevoNotification = async (bookingId: string, content: EmailCon
         bookingId, kind, attempt, status: response.status, code: body?.code, message: body?.message,
       });
       // Explicit rejection is retryable only for throttling and temporary server errors.
-      if (response.status !== 429 && response.status < 500) return { accepted: false, reason: 'rejected' };
+      if (![408, 429].includes(response.status) && response.status < 500) return { accepted: false, reason: 'rejected' };
+      const retryAfter = Number(response.headers.get('retry-after'));
+      if (Number.isFinite(retryAfter) && retryAfter > 0) retryDelayMs = Math.min(retryAfter * 1000, 10_000);
     } catch (error) {
       // A timeout or dropped response may follow a successful acceptance. Avoid
       // sending another copy when Brevo's outcome cannot be determined.
@@ -54,7 +57,7 @@ export const sendBrevoNotification = async (bookingId: string, content: EmailCon
     } finally {
       clearTimeout(timer);
     }
-    if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, 250 * attempt));
+    if (attempt < 3) await new Promise((resolve) => setTimeout(resolve, retryDelayMs + Math.random() * 250));
   }
   console.error('Booking email exhausted retries; manual recovery required', { bookingId, kind });
   return { accepted: false, reason: 'retry_exhausted' };

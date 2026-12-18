@@ -1,5 +1,5 @@
-import { waitUntil } from '@vercel/functions';
-import { sendBrevoNotification, validEmailContent } from './booking-delivery';
+import { validEmailContent } from './booking-delivery';
+import { notifySavedBooking } from './booking-notification';
 
 const MAX_PAYLOAD_BYTES = 150_000;
 const REQUEST_TIMEOUT_MS = 6000;
@@ -55,10 +55,10 @@ export default async function handler(req: any, res: any) {
       res.status(502).json({ error: 'Booking status is uncertain', bookingId, uncertain: true });
       return;
     }
-    if (sheetBody?.duplicate !== true) {
-      waitUntil(sendBrevoNotification(bookingId, emailContent, 'abandoned').then(() => undefined));
-    }
-    res.status(201).json({ ok: true, bookingId, persisted: true, emailAccepted: false, emailPending: sheetBody?.duplicate !== true });
+    const email = sheetBody?.duplicate !== true
+      ? await notifySavedBooking(bookingId, emailContent, 'abandoned')
+      : { emailPending: false, emailAccepted: false };
+    res.status(201).json({ ok: true, bookingId, persisted: true, ...email });
   } catch (error) {
     console.error('Abandoned booking persistence or email request failed', {
       bookingId,
