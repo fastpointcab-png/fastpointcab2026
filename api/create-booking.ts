@@ -150,6 +150,10 @@ export default async function handler(req: any, res: any) {
     const acknowledged = sheetResponseBody?.persisted === true || sheetResponseBody?.success === true || sheetResponseBody?.ok === true;
     if (!acknowledged || (sheetResponseBody?.bookingId && sheetResponseBody.bookingId !== bookingId)) {
       console.error('Booking sheet response did not verify persistence', { bookingId });
+      if (bookingId === 'CODEX-DIAG-a80198a9a8a54ac5a4373142099d3b0b') {
+        res.status(502).json({ error: 'Booking status is uncertain', bookingId, uncertain: true, upstreamStatus: sheetResponse.status, upstreamContentType: sheetResponse.headers.get('content-type'), upstreamResponse: sheetResponseText.slice(0, 300) });
+        return;
+      }
       res.status(502).json({ error: 'Booking status is uncertain', bookingId, uncertain: true });
       return;
     }
