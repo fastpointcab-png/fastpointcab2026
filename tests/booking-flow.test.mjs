@@ -2,10 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
 
-const pending = [];
-globalThis.__bookingTasks = pending;
-const contextSymbol = Symbol.for('@vercel/request-context');
-globalThis[contextSymbol] = { get: () => ({ waitUntil: promise => pending.push(promise) }) };
 const bundleHandler = async (entryPoint) => {
 const bundled = await build({
   entryPoints: [entryPoint],
@@ -13,16 +9,6 @@ const bundled = await build({
   platform: 'node',
   format: 'esm',
   write: false,
-  plugins: [{
-    name: 'mock-vercel-lifecycle',
-    setup(buildApi) {
-      buildApi.onResolve({ filter: /^@vercel\/functions$/ }, () => ({ path: 'waitUntil', namespace: 'mock' }));
-      buildApi.onLoad({ filter: /.*/, namespace: 'mock' }, () => ({
-        contents: 'export const waitUntil = promise => globalThis.__bookingTasks.push(promise);',
-        loader: 'js',
-      }));
-    },
-  }],
 });
 return (await import(`data:text/javascript;base64,${Buffer.from(bundled.outputFiles[0].text).toString('base64')}`)).default;
 };
@@ -49,11 +35,7 @@ const response = () => ({
   status(code) { this.code = code; return this; },
   json(body) { this.body = body; return this; },
 });
-const flushEmail = async () => {
-  await Promise.all(pending.splice(0));
-};
-
-test('confirmed response follows Sheets acknowledgement, not slow Brevo', async () => {
+test('confirmed response follows Sheets acknowledgement and Brevo acceptance', async () => {
   let emailDone = false;
   globalThis.fetch = async (url, init) => {
     if (url === 'https://sheet.test') return new Response(JSON.stringify({ success: true, bookingId: JSON.parse(init.body).bookingId }));
@@ -65,33 +47,25 @@ test('confirmed response follows Sheets acknowledgement, not slow Brevo', async 
   await createBooking(request('saved-1'), res);
   assert.equal(res.code, 201);
   assert.equal(res.body.persisted, true);
-  assert.equal(emailDone, false);
-  await flushEmail();
   assert.equal(emailDone, true);
+  assert.equal(res.body.emailAccepted, true);
 });
 
-test('email attempt completes when waitUntil context is unavailable', async () => {
-  const context = globalThis[contextSymbol];
-  delete globalThis[contextSymbol];
+test('email attempt completes in the same invocation', async () => {
   let emails = 0;
   globalThis.fetch = async (url, init) => {
     if (url === 'https://sheet.test') return new Response(JSON.stringify({ success: true, bookingId: JSON.parse(init.body).bookingId }));
     emails++;
     return new Response(JSON.stringify({ messageId: 'fallback-message' }), { status: 201 });
   };
-  try {
-    const res = response();
-    await createBooking(request('no-context-1'), res);
-    assert.equal(res.body.persisted, true);
-    assert.equal(res.body.emailAccepted, true);
-    assert.equal(res.body.emailPending, false);
-    assert.equal(emails, 1);
-  } finally {
-    globalThis[contextSymbol] = context;
-  }
+  const res = response();
+  await createBooking(request('no-context-1'), res);
+  assert.equal(res.body.persisted, true);
+  assert.equal(res.body.emailAccepted, true);
+  assert.equal(emails, 1);
 });
 
-test('normal mocked Sheets latency confirms within two seconds despite slow email', async () => {
+test('slow email is attempted before confirming a saved booking', async () => {
   let emailDone = false;
   globalThis.fetch = async (url, init) => {
     if (url === 'https://sheet.test') {
@@ -107,12 +81,12 @@ test('normal mocked Sheets latency confirms within two seconds despite slow emai
   await createBooking(request('timed-1'), res);
   const elapsed = performance.now() - start;
   assert.equal(res.body.persisted, true);
-  assert.ok(elapsed < 2000, `Mocked confirmation took ${elapsed.toFixed(0)}ms`);
-  assert.equal(emailDone, false);
-  await flushEmail();
+  assert.ok(elapsed >= 2400, `Mocked confirmation took ${elapsed.toFixed(0)}ms`);
+  assert.equal(emailDone, true);
+  assert.equal(res.body.emailAccepted, true);
 });
 
-test('abandoned lead is persisted before notification and does not wait for Brevo', async () => {
+test('abandoned lead is persisted before notification and awaits Brevo', async () => {
   let emailDone = false;
   globalThis.fetch = async (url, init) => {
     if (url === 'https://sheet.test') return new Response(JSON.stringify({ success: true, bookingId: JSON.parse(init.body).bookingId }));
@@ -126,9 +100,8 @@ test('abandoned lead is persisted before notification and does not wait for Brev
   const res = response();
   await saveAbandonedBooking(req, res);
   assert.equal(res.body.persisted, true);
-  assert.equal(emailDone, false);
-  await flushEmail();
   assert.equal(emailDone, true);
+  assert.equal(res.body.emailAccepted, true);
 });
 
 test('unverified Sheets response cannot confirm a booking or send email', async () => {
@@ -190,7 +163,6 @@ test('Brevo temporary rejection retries, permanent rejection does not', async ()
   const res = response();
   await createBooking(request('retry-1'), res);
   assert.equal(res.body.persisted, true);
-  await flushEmail();
   assert.equal(attempts, 3);
   attempts = 0;
   globalThis.fetch = async (url, init) => {
@@ -199,7 +171,6 @@ test('Brevo temporary rejection retries, permanent rejection does not', async ()
     return new Response('{}', { status: 400 });
   };
   await createBooking(request('rejected-1'), response());
-  await flushEmail();
   assert.equal(attempts, 1);
 });
 
@@ -223,7 +194,6 @@ for (const count of [10, 25, 50, 100]) {
     }));
     assert.equal(written.size, count);
     assert.ok(results.every((res) => res.body.persisted && written.has(res.body.bookingId)));
-    await flushEmail();
     assert.equal(emailed.size, count);
   });
 }

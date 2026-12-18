@@ -1,5 +1,4 @@
-import { validEmailContent } from './booking-delivery';
-import { notifySavedBooking } from './booking-notification';
+import { sendBrevoNotification, validEmailContent } from './booking-delivery';
 
 const REQUEST_TIMEOUT_MS = 6000;
 const MAX_PAYLOAD_BYTES = 150_000;
@@ -106,8 +105,8 @@ export default async function handler(req: any, res: any) {
     return;
   }
 
-  // Vercel keeps this registered task alive after the response; a bare promise
-  // would be dropped when the serverless invocation ends.
-  const email = await notifySavedBooking(bookingId, emailContent, 'confirmed');
-  res.status(201).json({ ok: true, bookingId, persisted: true, ...email });
+  // Keep the notification in this invocation: a runtime/background-task failure
+  // must not silently discard the email after the booking has been saved.
+  const email = await sendBrevoNotification(bookingId, emailContent, 'confirmed');
+  res.status(201).json({ ok: true, bookingId, persisted: true, emailAccepted: email.accepted, emailMessageId: 'messageId' in email ? email.messageId : undefined });
 }

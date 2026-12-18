@@ -1,5 +1,4 @@
-import { validEmailContent } from './booking-delivery';
-import { notifySavedBooking } from './booking-notification';
+import { sendBrevoNotification, validEmailContent } from './booking-delivery';
 
 const MAX_PAYLOAD_BYTES = 150_000;
 const REQUEST_TIMEOUT_MS = 6000;
@@ -56,9 +55,9 @@ export default async function handler(req: any, res: any) {
       return;
     }
     const email = sheetBody?.duplicate !== true
-      ? await notifySavedBooking(bookingId, emailContent, 'abandoned')
-      : { emailPending: false, emailAccepted: false };
-    res.status(201).json({ ok: true, bookingId, persisted: true, ...email });
+      ? await sendBrevoNotification(bookingId, emailContent, 'abandoned')
+      : { accepted: false, messageId: undefined };
+    res.status(201).json({ ok: true, bookingId, persisted: true, emailAccepted: email.accepted, emailMessageId: 'messageId' in email ? email.messageId : undefined });
   } catch (error) {
     console.error('Abandoned booking persistence or email request failed', {
       bookingId,
