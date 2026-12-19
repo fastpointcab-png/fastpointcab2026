@@ -7,7 +7,7 @@ export default function handler(req: any, res: any) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   const access = checkDeviceAccess(req.headers?.cookie);
   if (access.state === 'unconfigured') return res.status(503).json({ error: 'Device validation unavailable' });
-  if (access.state === 'blocked' || access.state === 'invalid') return res.status(403).json({ error: 'Access blocked' });
+  if (access.state === 'blocked') return res.status(403).json({ error: 'Access blocked' });
 
   const supplied = req.body?.fingerprint;
   if (supplied != null && supplied !== '' && !validFingerprint(supplied))

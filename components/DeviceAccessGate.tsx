@@ -14,6 +14,28 @@ const fingerprintForSession = () => {
   return sessionFingerprint;
 };
 
+export type DeviceAccessResult = 'allowed' | 'blocked' | 'unavailable';
+
+/** Establishes the signed first-party credentials required by booking APIs. */
+export const ensureDeviceAccess = async (): Promise<DeviceAccessResult> => {
+  if (import.meta.env.DEV) return 'allowed';
+  try {
+    const fingerprint = await fingerprintForSession();
+    const response = await fetch('/api/device-access', {
+      method: 'POST', credentials: 'same-origin', cache: 'no-store',
+      headers: { 'content-type': 'application/json' }, body: JSON.stringify({ fingerprint }),
+    });
+    if (response.status === 403) return 'blocked';
+    if (!response.ok) return 'unavailable';
+    const data = await response.json().catch(() => null);
+    if (data?.allowed !== true || typeof data.deviceId !== 'string') return 'unavailable';
+    try { localStorage.setItem('fastpointcab-device-id', data.deviceId); } catch { /* Cookies remain authoritative. */ }
+    return 'allowed';
+  } catch {
+    return 'unavailable';
+  }
+};
+
 const AccessBlocked: React.FC = () => (
   <main className="flex min-h-[100dvh] items-center justify-center bg-white px-6 py-8 text-center">
     <div className="w-full max-w-[480px]">
@@ -38,29 +60,12 @@ export const DeviceAccessGate: React.FC<React.PropsWithChildren> = ({ children }
   useLayoutEffect(() => {
     if (import.meta.env.DEV) { setState('allowed'); return; }
     let active = true;
-    const controller = new AbortController();
-    void (async () => {
-      try {
-        const fingerprint = await fingerprintForSession();
-        const response = await fetch('/api/device-access', {
-          method: 'POST', credentials: 'same-origin', cache: 'no-store', signal: controller.signal,
-          headers: { 'content-type': 'application/json' }, body: JSON.stringify({ fingerprint }),
-        });
-        if (!active) return;
-        if (response.status === 403) { setState('blocked'); return; }
-        // A network/configuration failure is not evidence of a blocked device.
-        // Keep the site usable; booking APIs perform their own mandatory check.
-        if (!response.ok) { setState('allowed'); return; }
-        const data = await response.json();
-        if (!active) return;
-        if (data.allowed !== true || typeof data.deviceId !== 'string') { setState('allowed'); return; }
-        try { localStorage.setItem('fastpointcab-device-id', data.deviceId); } catch { /* Cookies remain authoritative. */ }
-        setState('allowed');
-      } catch {
-        if (active) setState('allowed');
-      }
-    })();
-    return () => { active = false; controller.abort(); };
+    void ensureDeviceAccess().then((result) => {
+      // A network/configuration failure is not evidence of a blocked device.
+      // Keep the site usable; booking APIs perform their own mandatory check.
+      if (active && result === 'blocked') setState('blocked');
+    });
+    return () => { active = false; };
   }, [pathname]);
 
   if (state === 'blocked') return <AccessBlocked />;

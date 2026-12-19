@@ -83,7 +83,7 @@ export default async function handler(req: any, res: any) {
 
   const deviceAccess = checkDeviceAccess(req.headers?.cookie);
   if (deviceAccess.state !== 'allowed') {
-    const unavailable = deviceAccess.state === 'unconfigured';
+    const unavailable = deviceAccess.state !== 'blocked';
     res.status(unavailable ? 503 : 403).json({ error: unavailable ? 'Device validation unavailable' : 'Access blocked' });
     return;
   }

@@ -82,7 +82,7 @@ test('blocked and unsigned booking requests cannot reach Sheets or Brevo', async
   };
   const missing = response();
   await createBooking({ method: 'POST', headers: {}, body }, missing);
-  assert.equal(missing.code, 403);
+  assert.equal(missing.code, 503);
   process.env.BLOCKED_FINGERPRINTS = fingerprint;
   const blocked = response();
   await saveAbandoned({ method: 'POST', headers: { cookie: signedCookies() }, body }, blocked);

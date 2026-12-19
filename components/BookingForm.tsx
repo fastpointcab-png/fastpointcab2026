@@ -3,6 +3,7 @@ import { BookingDetails, VehicleType, TripType, FareBreakdown, PlaceData } from 
 import { MapPin, User, Phone, Smartphone, Car, Calendar, Clock, ArrowRight, ArrowLeft, CheckCircle2, MessageCircle, Map as MapIcon, AlertTriangle, Repeat, Navigation, Package, X, ChevronUp, ChevronDown, Locate } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { sendBookingEmail } from '../services/emailService';
+import { ensureDeviceAccess } from './DeviceAccessGate';
 import { motion } from 'framer-motion';
 import { LanguageSwitch, localizedAlert, useLanguage } from '../i18n';
 
@@ -1974,7 +1975,13 @@ style.innerHTML = `
       // The server records the lead before sending its notification. Keeping
       // this as one request prevents the old client-side fire-and-forget sheet
       // write from racing the notification request and creating duplicates.
-      void sendBookingEmail(bookingData);
+      void ensureDeviceAccess().then((access) => {
+        if (access !== 'allowed') {
+          leadSentRef.current = false;
+          return;
+        }
+        void sendBookingEmail(bookingData);
+      });
     }
   }, []);
 
@@ -2082,6 +2089,17 @@ style.innerHTML = `
     leadSentRef.current = true; // Prevent abandonment lead during/after this process
 
     try {
+      const access = await ensureDeviceAccess();
+      if (access === 'blocked') {
+        isSubmittingRef.current = false;
+        window.location.reload();
+        return;
+      }
+      if (access !== 'allowed') {
+        isSubmittingRef.current = false;
+        localizedAlert('Booking security validation is temporarily unavailable. Please retry your booking.');
+        return;
+      }
       const bookingId = bookingIdRef.current || crypto.randomUUID();
       bookingIdRef.current = bookingId;
       const result = await sendBookingEmail({ ...formData, leadId: bookingId });
