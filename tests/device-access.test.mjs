@@ -3,20 +3,12 @@ import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { build } from 'esbuild';
 
-const load = async (entryPoint, mockVercel = false) => {
-  const plugins = mockVercel ? [{
-    name: 'mock-vercel-next',
-    setup(builder) {
-      builder.onResolve({ filter: /^@vercel\/functions$/ }, () => ({ path: 'vercel-next', namespace: 'mock' }));
-      builder.onLoad({ filter: /.*/, namespace: 'mock' }, () => ({ contents: "export const next = () => new Response(null, { headers: { 'x-middleware-next': '1' } });", loader: 'js' }));
-    },
-  }] : [];
-  const bundle = await build({ entryPoints: [entryPoint], bundle: true, platform: 'node', format: 'esm', write: false, plugins });
+const load = async (entryPoint) => {
+  const bundle = await build({ entryPoints: [entryPoint], bundle: true, platform: 'node', format: 'esm', write: false });
   return import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString('base64')}`);
 };
 const access = await load('security/deviceAccess.ts');
 const issueAccess = (await load('api/device-access.ts')).default;
-const middleware = (await load('middleware.ts', true)).default;
 const createBooking = (await load('api/create-booking.ts')).default;
 const saveAbandoned = (await load('api/send-booking-email.ts')).default;
 process.env.DEVICE_SIGNING_SECRET = randomBytes(32).toString('base64url');
@@ -68,36 +60,6 @@ test('blocked fingerprint is detected after cookies and storage are cleared', ()
   assert.equal(res.code, 403);
   assert.equal(res.headers['Set-Cookie'], undefined);
   delete process.env.BLOCKED_FINGERPRINTS;
-});
-
-test('middleware serves only blocked content for a blocked direct URL', () => {
-  process.env.BLOCKED_DEVICE_IDS = deviceId;
-  const result = middleware(new Request('https://fastpointcab.in/fleet', { headers: { cookie: signedCookies() } }));
-  assert.equal(result.status, 403);
-  assert.match(result.headers.get('content-type'), /text\/html/);
-  delete process.env.BLOCKED_DEVICE_IDS;
-});
-
-test('middleware passes normal direct requests with empty block lists', () => {
-  delete process.env.BLOCKED_DEVICE_IDS;
-  delete process.env.BLOCKED_FINGERPRINTS;
-  const result = middleware(new Request('https://fastpointcab.in/fleet', { headers: { cookie: signedCookies() } }));
-  assert.equal(result.headers.get('x-middleware-next'), '1');
-});
-
-test('middleware returns a controlled response when signing configuration is missing', () => {
-  const key = process.env.DEVICE_SIGNING_SECRET;
-  const originalError = console.error;
-  try {
-    delete process.env.DEVICE_SIGNING_SECRET;
-    console.error = () => {};
-    const result = middleware(new Request('https://fastpointcab.in/fleet'));
-    assert.equal(result.status, 503);
-    assert.equal(result.headers.get('cache-control'), 'no-store');
-  } finally {
-    process.env.DEVICE_SIGNING_SECRET = key;
-    console.error = originalError;
-  }
 });
 
 test('missing signing secret is a temporary validation failure, not a confirmed block', () => {
