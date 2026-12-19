@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHmac, randomBytes } from 'node:crypto';
 import { build } from 'esbuild';
 
 const bundleHandler = async (entryPoint) => {
@@ -17,10 +18,15 @@ const saveAbandonedBooking = await bundleHandler('api/send-booking-email.ts');
 const bookingStatus = await bundleHandler('api/booking-status.ts');
 process.env.GOOGLE_SCRIPT_URL = 'https://sheet.test';
 process.env.BREVO_API_KEY = 'test-key';
+process.env.DEVICE_SIGNING_SECRET = randomBytes(32).toString('base64url');
+const testDeviceId = 'a0b1c2d3-1234-4567-89ab-123456789abc';
+const testFingerprint = 'abcdef0123456789abcdef0123456789';
+const signed = (kind, value) => `${value}.${createHmac('sha256', process.env.DEVICE_SIGNING_SECRET).update(`${kind}:${value}`).digest('base64url')}`;
+const deviceCookies = `fp_device=${signed('device', testDeviceId)}; fp_fingerprint=${signed('fingerprint', testFingerprint)}`;
 
 const request = (id) => ({
   method: 'POST',
-  headers: { origin: 'http://localhost:3000' },
+  headers: { origin: 'http://localhost:3000', cookie: deviceCookies },
   body: {
     bookingDetails: { leadId: id, phone: '9876543210', pickup: 'Pickup', drop: 'Drop', vehicleType: 'Mini', tripType: 'Local' },
     emailContent: {
@@ -51,10 +57,15 @@ test('confirmed response follows Sheets acknowledgement and Brevo acceptance', a
   assert.equal(res.body.emailAccepted, true);
 });
 
-test('existing Apps Script result success receipt triggers confirmed email', async () => {
+test('existing Apps Script result success receipt triggers confirmed email with device fields', async () => {
   let emails = 0;
-  globalThis.fetch = async (url) => {
-    if (url === 'https://sheet.test') return new Response(JSON.stringify({ result: 'success' }));
+  globalThis.fetch = async (url, init) => {
+    if (url === 'https://sheet.test') {
+      const saved = JSON.parse(init.body);
+      assert.equal(saved.device_id, testDeviceId);
+      assert.equal(saved.browser_fingerprint, testFingerprint);
+      return new Response(JSON.stringify({ result: 'success' }));
+    }
     emails++;
     return new Response(JSON.stringify({ messageId: 'confirmed-result' }), { status: 201 });
   };
@@ -66,10 +77,15 @@ test('existing Apps Script result success receipt triggers confirmed email', asy
   assert.equal(emails, 1);
 });
 
-test('existing Apps Script result success receipt triggers abandoned email', async () => {
+test('existing Apps Script result success receipt triggers abandoned email with device fields', async () => {
   let emails = 0;
-  globalThis.fetch = async (url) => {
-    if (url === 'https://sheet.test') return new Response(JSON.stringify({ result: 'success' }));
+  globalThis.fetch = async (url, init) => {
+    if (url === 'https://sheet.test') {
+      const saved = JSON.parse(init.body);
+      assert.equal(saved.device_id, testDeviceId);
+      assert.equal(saved.browser_fingerprint, testFingerprint);
+      return new Response(JSON.stringify({ result: 'success' }));
+    }
     emails++;
     return new Response(JSON.stringify({ messageId: 'abandoned-result' }), { status: 201 });
   };

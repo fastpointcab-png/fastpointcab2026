@@ -2089,6 +2089,12 @@ style.innerHTML = `
       if (typeof result !== 'boolean' && result.persisted) {
         submittedRef.current = true;
         navigate('/booking-confirmed', { replace: true, state: { booking: { ...formData, leadId: bookingId }, emailAccepted: result.emailAccepted } });
+      } else if (typeof result !== 'boolean' && result.status === 403) {
+        isSubmittingRef.current = false;
+        window.location.reload();
+      } else if (typeof result !== 'boolean' && result.status === 503) {
+        isSubmittingRef.current = false;
+        localizedAlert('Unable to verify website access right now. Please retry.');
       } else if (typeof result !== 'boolean' && result.uncertain) {
         const bookingVerified = await verifyBookingStatus(result.bookingId || bookingId);
         if (bookingVerified) {

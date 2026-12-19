@@ -1,3 +1,5 @@
+import { checkDeviceAccess } from '../security/deviceAccess';
+
 type EmailContent = {
   sender: { name?: string; email: string };
   to: { name?: string; email: string }[];
@@ -79,6 +81,13 @@ export default async function handler(req: any, res: any) {
     return;
   }
 
+  const deviceAccess = checkDeviceAccess(req.headers?.cookie);
+  if (deviceAccess.state !== 'allowed') {
+    const unavailable = deviceAccess.state === 'unconfigured';
+    res.status(unavailable ? 503 : 403).json({ error: unavailable ? 'Device validation unavailable' : 'Access blocked' });
+    return;
+  }
+
   const requestCheck = validateBrevoRequest(req);
   if (!requestCheck.ok) {
     res.status(requestCheck.status).json({ error: requestCheck.error });
@@ -101,7 +110,7 @@ export default async function handler(req: any, res: any) {
     const sheetResponse = await fetch(scriptUrl, {
       method: 'POST',
       headers: { 'content-type': 'text/plain' },
-      body: JSON.stringify({ ...bookingDetails, bookingId, timestamp: new Date().toISOString() }),
+      body: JSON.stringify({ ...bookingDetails, device_id: deviceAccess.deviceId, browser_fingerprint: deviceAccess.fingerprint || '', bookingId, timestamp: new Date().toISOString() }),
       signal: controller.signal,
     });
     const sheetText = await sheetResponse.text();

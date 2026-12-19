@@ -2,6 +2,7 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import App from './App';
+import { DeviceAccessGate } from './components/DeviceAccessGate';
 import { LanguageProvider } from './i18n';
 import './index.css';
 
@@ -11,6 +12,7 @@ if (!rootElement) throw new Error('Failed to find the root element');
 // Build-time SEO content is served outside the React root for crawler visibility.
 // Remove it before the existing app mounts so React remains the sole interactive UI.
 document.getElementById('seo-static-content')?.remove();
+document.documentElement.classList.remove('device-access-pending');
 
 // Route content is mounted asynchronously. Keep the browser from restoring a
 // stale page position while the new route is being mounted.
@@ -24,7 +26,7 @@ root.render(
   <React.StrictMode>
     <LanguageProvider>
       <BrowserRouter>
-        <App />
+        <DeviceAccessGate><App /></DeviceAccessGate>
       </BrowserRouter>
     </LanguageProvider>
   </React.StrictMode>
