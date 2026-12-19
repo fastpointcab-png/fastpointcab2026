@@ -2749,22 +2749,18 @@ const handleWhatsAppConfirm = () => {
 
 
           {/* Unified App-Style Route Selector Card */}
-          <div className={`${isMapActive ? 'relative space-y-3' : 'relative flex flex-col gap-4 md:block md:space-y-3 md:gap-0'} animate-fade-in select-none`}>
-            {(!isMapActive || isMobileScreen) && formData.tripType !== TripTypeRental && (
-              <span aria-hidden="true" className="pointer-events-none absolute left-[27px] top-8 bottom-8 z-10 w-px bg-black md:hidden" />
+          <div className="relative flex flex-col gap-4 animate-fade-in select-none">
+            {formData.tripType !== TripTypeRental && (
+              <span aria-hidden="true" className="pointer-events-none absolute left-[27px] top-8 bottom-8 z-10 w-px bg-black" />
             )}
             {/* Pickup Location Card */}
             <div 
               onClick={() => openLocationSearch('pickup')}
-              className={isMapActive && !isMobileScreen
-                ? 'relative flex min-h-[48px] cursor-pointer items-center gap-3 rounded-2xl border border-slate-200/50 bg-white p-4 shadow-sm transition-all hover:border-slate-300'
-                : 'relative flex min-h-[64px] cursor-pointer items-center gap-4 rounded-xl border-0 bg-[#F4F4F4] px-4 py-3 shadow-none transition-all md:min-h-[48px] md:gap-3 md:rounded-2xl md:border md:border-slate-200/50 md:bg-white md:p-4 md:shadow-sm md:hover:border-slate-300'}
+              className="relative flex min-h-[64px] cursor-pointer items-center gap-4 rounded-2xl border-0 bg-[#F4F4F4] px-4 py-3 shadow-none transition-all"
             >
-              {(isMobileScreen || !isMapActive) && <span aria-hidden="true" className="relative z-20 flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full bg-[#171717] md:hidden"><span className="h-[7px] w-[7px] rounded-full bg-white" /></span>}
-              <MapPin className={`text-brand-yellow shrink-0 ${isMobileScreen || !isMapActive ? 'hidden md:block' : ''}`} size={18} />
+              <span aria-hidden="true" className="relative z-20 flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-full bg-[#171717]"><span className="h-[7px] w-[7px] rounded-full bg-white" /></span>
               <div className="flex-1 min-w-0 text-left">
-                <span className={`${isMobileScreen ? 'hidden ' : !isMapActive ? 'hidden md:block ' : 'block '}text-[8px] font-black text-slate-400 uppercase tracking-widest mb-0.5`}>Pickup Location</span>
-                <div className={`line-clamp-2 break-words whitespace-normal text-left leading-snug ${isMobileScreen ? 'text-sm font-medium ' : !isMapActive ? 'text-sm font-medium md:text-xs md:font-bold ' : 'text-xs font-bold '}${formData.pickup ? 'text-slate-800' : isMobileScreen || !isMapActive ? 'text-[#5B5B5B] md:text-slate-400' : 'text-slate-400'}`}>
+                <div className={`line-clamp-2 break-words whitespace-normal text-left text-[14px] font-normal leading-snug ${formData.pickup ? 'text-[#525252]' : 'text-[#525252]'}`}>
                   {formData.pickup ? <span translate="no">{formData.pickup}</span> : "Enter Pickup Location"}
                 </div>
               </div>
@@ -2780,7 +2776,7 @@ const handleWhatsAppConfirm = () => {
                       e.stopPropagation();
                       handleDesktopUseGPS();
                     }}
-                    className="w-7 h-7 bg-brand-yellow text-white hover:bg-[#FF6467] rounded-full flex items-center justify-center transition-all shadow-md active:scale-90 cursor-pointer"
+                    className="flex h-[30px] w-[30px] cursor-pointer items-center justify-center rounded-full bg-[#FF6467] text-white transition-all hover:bg-[#FF6467] active:scale-90"
                     title="Use current GPS location"
                   >
                     <Locate size={13} className="stroke-[3px]" />
@@ -2813,17 +2809,11 @@ const handleWhatsAppConfirm = () => {
               /* Destination Card */
               <div 
                 onClick={() => openLocationSearch('drop')}
-                className={isMapActive && !isMobileScreen
-                  ? 'relative flex min-h-[48px] cursor-pointer items-center gap-3 rounded-2xl border border-slate-200/50 bg-white p-4 shadow-sm transition-all hover:border-slate-300'
-                  : 'relative flex min-h-[64px] cursor-pointer items-center gap-4 rounded-xl border-0 bg-[#F4F4F4] px-4 py-3 shadow-none transition-all md:min-h-[48px] md:gap-3 md:rounded-2xl md:border md:border-slate-200/50 md:bg-white md:p-4 md:shadow-sm md:hover:border-slate-300'}
+                className="relative flex min-h-[64px] cursor-pointer items-center gap-4 rounded-2xl border-0 bg-[#F4F4F4] px-4 py-3 shadow-none transition-all"
               >
-                {(isMobileScreen || !isMapActive) && <span aria-hidden="true" className="relative z-20 flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-[2px] bg-[#171717] md:hidden"><span className="h-[7px] w-[7px] bg-white" /></span>}
-                <div className={`w-4.5 h-4.5 rounded-full border-2 border-rose-500 flex items-center justify-center shrink-0 ${isMobileScreen || !isMapActive ? 'hidden md:flex' : ''}`}>
-                  <div className="w-1.5 h-1.5 rounded-full bg-rose-500" />
-                </div>
+                <span aria-hidden="true" className="relative z-20 flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-[2px] bg-[#171717]"><span className="h-[7px] w-[7px] bg-white" /></span>
                 <div className="flex-1 min-w-0 text-left">
-                  <span className={`${isMobileScreen ? 'hidden ' : !isMapActive ? 'hidden md:block ' : 'block '}text-[8px] font-black text-slate-400 uppercase tracking-widest mb-0.5`}>Destination</span>
-                  <div className={`line-clamp-2 break-words whitespace-normal text-left leading-snug ${isMobileScreen ? 'text-sm font-medium ' : !isMapActive ? 'text-sm font-medium md:text-xs md:font-bold ' : 'text-xs font-bold '}${formData.drop ? 'text-slate-800' : isMobileScreen || !isMapActive ? 'text-[#5B5B5B] md:text-slate-400' : 'text-slate-400'}`}>
+                  <div className="line-clamp-2 break-words whitespace-normal text-left text-[14px] font-normal leading-snug text-[#525252]">
                     {formData.drop ? <span translate="no">{formData.drop}</span> : "Enter Destination"}
                   </div>
                 </div>

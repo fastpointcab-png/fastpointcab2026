@@ -2,6 +2,13 @@
 import type { SeoPageCandidate } from './data/seoPageCandidates';
 
 export const tamilCopy: Record<string, string> = {
+  // Access Blocked page
+  'Access Blocked': 'அணுகல் தடை செய்யப்பட்டுள்ளது',
+  'Access to this website has been restricted due to suspicious booking activity.': 'சந்தேகத்திற்குரிய முன்பதிவு நடவடிக்கைகள் காரணமாக இந்த இணையதளத்திற்கான அணுகல் தடை செய்யப்பட்டுள்ளது.',
+  'Fraudulent activity may be reported to the police for investigation.': 'மோசடி நடவடிக்கைகள் குறித்து விசாரணைக்காக காவல்துறையிடம் புகார் அளிக்கப்படலாம்.',
+  'If you believe this is a mistake, contact customer care.': 'இது தவறுதலாக நடந்ததாக நீங்கள் கருதினால், வாடிக்கையாளர் சேவையைத் தொடர்பு கொள்ளவும்.',
+  'Customer Care': 'வாடிக்கையாளர் சேவை',
+
   // Navigation and shared controls
   'Home': 'முகப்பு',
   'About': 'எங்களைப் பற்றி',
