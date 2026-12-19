@@ -1,7 +1,7 @@
 import {
   checkDeviceAccess, DEVICE_COOKIE, FINGERPRINT_COOKIE, isBlockedFingerprint,
   newDeviceId, persistentCookie, signedCredential, validFingerprint,
-} from '../security/deviceAccess';
+} from '../security/deviceAccess.js';
 
 export default function handler(req: any, res: any) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });

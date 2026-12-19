@@ -1,4 +1,4 @@
-import { checkDeviceAccess } from '../security/deviceAccess';
+import { checkDeviceAccess } from '../security/deviceAccess.js';
 
 type EmailContent = {
   sender: { name?: string; email: string };
