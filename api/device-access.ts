@@ -16,7 +16,7 @@ export default function handler(req: any, res: any) {
   if (fingerprint && isBlockedFingerprint(fingerprint)) return res.status(403).json({ error: 'Access blocked' });
 
   const deviceId = access.state === 'allowed' ? access.deviceId : newDeviceId();
-  const secure = String(req.headers?.['x-forwarded-proto'] || '').split(',')[0] === 'https';
+  const secure = process.env.VERCEL === '1' || String(req.headers?.['x-forwarded-proto'] || '').split(',')[0] === 'https';
   const cookies = [persistentCookie(DEVICE_COOKIE, signedCredential('device', deviceId), secure)];
   if (fingerprint) cookies.push(persistentCookie(FINGERPRINT_COOKIE, signedCredential('fingerprint', fingerprint), secure));
   res.setHeader('Set-Cookie', cookies);

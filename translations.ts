@@ -58,6 +58,7 @@ export const tamilCopy: Record<string, string> = {
   'Cancel': 'ரத்து',
   'Continue': 'தொடர்க',
   'Retry': 'மீண்டும் முயற்சி',
+  'Unable to verify website access right now. Please retry.': 'இப்போது இணையதள அணுகலைச் சரிபார்க்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.',
   'Select Pickup Point': 'ஏறும் இடம்',
   'Select Destination': 'செல்லும் இடம்',
   'Enter pickup location...': 'ஏறும் இடத்தை உள்ளிடவும்...',
