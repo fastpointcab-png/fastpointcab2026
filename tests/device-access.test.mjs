@@ -78,6 +78,28 @@ test('middleware serves only blocked content for a blocked direct URL', () => {
   delete process.env.BLOCKED_DEVICE_IDS;
 });
 
+test('middleware passes normal direct requests with empty block lists', () => {
+  delete process.env.BLOCKED_DEVICE_IDS;
+  delete process.env.BLOCKED_FINGERPRINTS;
+  const result = middleware(new Request('https://fastpointcab.in/fleet', { headers: { cookie: signedCookies() } }));
+  assert.equal(result.headers.get('x-middleware-next'), '1');
+});
+
+test('middleware returns a controlled response when signing configuration is missing', () => {
+  const key = process.env.DEVICE_SIGNING_SECRET;
+  const originalError = console.error;
+  try {
+    delete process.env.DEVICE_SIGNING_SECRET;
+    console.error = () => {};
+    const result = middleware(new Request('https://fastpointcab.in/fleet'));
+    assert.equal(result.status, 503);
+    assert.equal(result.headers.get('cache-control'), 'no-store');
+  } finally {
+    process.env.DEVICE_SIGNING_SECRET = key;
+    console.error = originalError;
+  }
+});
+
 test('missing signing secret is a temporary validation failure, not a confirmed block', () => {
   const key = process.env.DEVICE_SIGNING_SECRET;
   delete process.env.DEVICE_SIGNING_SECRET;

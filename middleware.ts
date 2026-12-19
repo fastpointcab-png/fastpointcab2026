@@ -1,4 +1,4 @@
-import { next } from '@vercel/functions';
+import { next } from '@vercel/functions/middleware';
 import { checkDeviceAccess } from './security/deviceAccess';
 
 export const config = {
@@ -11,11 +11,21 @@ const blockedPage = `<!doctype html><html lang="en"><head><meta charset="utf-8">
 </style></head><body><main><div class="content"><svg class="shield" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="M12 8v5m0 3h.01"/></svg><h1>Access Blocked</h1><p>Your device has been blocked due to suspicious booking activity.</p><p class="warning">Fraudulent bookings may be reported to the police for investigation.</p><p>If you believe this is a mistake, contact customer care.</p><a class="call" href="tel:+914223596446"><span class="phone">☎</span><span><span class="label">Customer Care</span><br><span class="number">+91 422-3596446</span></span><span class="chevron">›</span></a></div></main></body></html>`;
 
 export default function middleware(request: Request) {
-  const access = checkDeviceAccess(request.headers.get('cookie') || undefined);
-  if (access.state === 'blocked' || access.state === 'invalid')
-    return new Response(blockedPage, {
-      status: 403,
-      headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' },
+  try {
+    const access = checkDeviceAccess(request.headers.get('cookie') || undefined);
+    if (access.state === 'blocked' || access.state === 'invalid')
+      return new Response(blockedPage, {
+        status: 403,
+        headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' },
+      });
+    if (access.state === 'unconfigured')
+      throw new Error('DEVICE_SIGNING_SECRET is missing or invalid');
+    return next();
+  } catch (error) {
+    console.error('Device middleware validation failed:', error);
+    return new Response('Website access is temporarily unavailable. Please try again.', {
+      status: 503,
+      headers: { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' },
     });
-  return next();
+  }
 }
