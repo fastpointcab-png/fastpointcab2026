@@ -2104,7 +2104,7 @@ style.innerHTML = `
         window.location.reload();
       } else if (typeof result !== 'boolean' && result.status === 503) {
         isSubmittingRef.current = false;
-        localizedAlert('Booking security validation is temporarily unavailable. Please retry your booking.');
+        localizedAlert('Booking could not be saved right now. Please retry your booking.');
       } else if (typeof result !== 'boolean' && result.uncertain) {
         const bookingVerified = await verifyBookingStatus(result.bookingId || bookingId);
         if (bookingVerified) {
