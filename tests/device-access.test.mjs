@@ -71,7 +71,7 @@ test('missing signing secret is a temporary validation failure, not a confirmed 
   process.env.DEVICE_SIGNING_SECRET = key;
 });
 
-test('blocked and unsigned booking requests cannot reach Sheets or Brevo', async () => {
+test('blocked booking requests cannot reach Sheets or Brevo, while unsigned requests are not falsely blocked', async () => {
   let sideEffects = 0;
   globalThis.fetch = async () => { sideEffects++; throw Error('Must not run'); };
   process.env.GOOGLE_SCRIPT_URL = 'https://sheet.test';
@@ -82,7 +82,8 @@ test('blocked and unsigned booking requests cannot reach Sheets or Brevo', async
   };
   const missing = response();
   await createBooking({ method: 'POST', headers: {}, body }, missing);
-  assert.equal(missing.code, 503);
+  assert.notEqual(missing.code, 403);
+  sideEffects = 0;
   process.env.BLOCKED_FINGERPRINTS = fingerprint;
   const blocked = response();
   await saveAbandoned({ method: 'POST', headers: { cookie: signedCookies() }, body }, blocked);

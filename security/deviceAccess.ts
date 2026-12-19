@@ -59,13 +59,12 @@ export const checkDeviceAccess = (cookieHeader: string | undefined): DeviceAcces
   const key = signingKey();
   if (!key) return { state: 'unconfigured' };
   const device = verifiedValue('device', cookieValue(cookieHeader, DEVICE_COOKIE), key);
-  if (device.state === 'missing') return { state: 'missing' };
-  if (device.state !== 'valid') return { state: 'invalid' };
   const fingerprint = verifiedValue('fingerprint', cookieValue(cookieHeader, FINGERPRINT_COOKIE), key);
-  if (fingerprint.state === 'invalid') return { state: 'invalid' };
-  if (blockedValues('BLOCKED_DEVICE_IDS').has(device.value) ||
+  if ((device.value && blockedValues('BLOCKED_DEVICE_IDS').has(device.value)) ||
       (fingerprint.value && blockedValues('BLOCKED_FINGERPRINTS').has(fingerprint.value)))
     return { state: 'blocked' };
+  if (device.state === 'missing') return { state: 'missing' };
+  if (device.state !== 'valid' || fingerprint.state === 'invalid') return { state: 'invalid' };
   return { state: 'allowed', deviceId: device.value, fingerprint: fingerprint.value };
 };
 

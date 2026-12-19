@@ -92,9 +92,8 @@ export default async function handler(req: any, res: any) {
   }
 
   const deviceAccess = checkDeviceAccess(req.headers?.cookie);
-  if (deviceAccess.state !== 'allowed') {
-    const unavailable = deviceAccess.state !== 'blocked';
-    res.status(unavailable ? 503 : 403).json({ error: unavailable ? 'Device validation unavailable' : 'Access blocked', uncertain: false });
+  if (deviceAccess.state === 'blocked') {
+    res.status(403).json({ error: 'Access blocked', uncertain: false });
     return;
   }
 
@@ -137,8 +136,8 @@ export default async function handler(req: any, res: any) {
         headers: { 'content-type': 'text/plain' },
         body: JSON.stringify({
           ...bookingDetails,
-          device_id: deviceAccess.deviceId,
-          browser_fingerprint: deviceAccess.fingerprint || '',
+          device_id: deviceAccess.state === 'allowed' ? deviceAccess.deviceId : '',
+          browser_fingerprint: deviceAccess.state === 'allowed' ? deviceAccess.fingerprint || '' : '',
           bookingId,
           timestamp: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }),
         }),

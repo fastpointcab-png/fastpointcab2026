@@ -1976,10 +1976,7 @@ style.innerHTML = `
       // this as one request prevents the old client-side fire-and-forget sheet
       // write from racing the notification request and creating duplicates.
       void ensureDeviceAccess().then((access) => {
-        if (access !== 'allowed') {
-          leadSentRef.current = false;
-          return;
-        }
+        if (access === 'blocked') return;
         void sendBookingEmail(bookingData);
       });
     }
@@ -2093,11 +2090,6 @@ style.innerHTML = `
       if (access === 'blocked') {
         isSubmittingRef.current = false;
         window.location.reload();
-        return;
-      }
-      if (access !== 'allowed') {
-        isSubmittingRef.current = false;
-        localizedAlert('Booking security validation is temporarily unavailable. Please retry your booking.');
         return;
       }
       const bookingId = bookingIdRef.current || crypto.randomUUID();

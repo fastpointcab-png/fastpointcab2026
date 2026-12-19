@@ -82,9 +82,8 @@ export default async function handler(req: any, res: any) {
   }
 
   const deviceAccess = checkDeviceAccess(req.headers?.cookie);
-  if (deviceAccess.state !== 'allowed') {
-    const unavailable = deviceAccess.state !== 'blocked';
-    res.status(unavailable ? 503 : 403).json({ error: unavailable ? 'Device validation unavailable' : 'Access blocked' });
+  if (deviceAccess.state === 'blocked') {
+    res.status(403).json({ error: 'Access blocked' });
     return;
   }
 
@@ -110,7 +109,7 @@ export default async function handler(req: any, res: any) {
     const sheetResponse = await fetch(scriptUrl, {
       method: 'POST',
       headers: { 'content-type': 'text/plain' },
-      body: JSON.stringify({ ...bookingDetails, device_id: deviceAccess.deviceId, browser_fingerprint: deviceAccess.fingerprint || '', bookingId, timestamp: new Date().toISOString() }),
+      body: JSON.stringify({ ...bookingDetails, device_id: deviceAccess.state === 'allowed' ? deviceAccess.deviceId : '', browser_fingerprint: deviceAccess.state === 'allowed' ? deviceAccess.fingerprint || '' : '', bookingId, timestamp: new Date().toISOString() }),
       signal: controller.signal,
     });
     const sheetText = await sheetResponse.text();
