@@ -1,7 +1,6 @@
 import React, { useLayoutEffect, useState } from 'react';
 import { ChevronRight, Phone, ShieldAlert } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
-import { useLanguage } from '../i18n';
 
 let sessionFingerprint: Promise<string | null> | null = null;
 const fingerprintForSession = () => {
@@ -34,15 +33,12 @@ const AccessBlocked: React.FC = () => (
 
 export const DeviceAccessGate: React.FC<React.PropsWithChildren> = ({ children }) => {
   const { pathname } = useLocation();
-  const { t } = useLanguage();
-  const [state, setState] = useState<'checking' | 'allowed' | 'blocked' | 'error'>('checking');
-  const [retry, setRetry] = useState(0);
+  const [state, setState] = useState<'allowed' | 'blocked'>('allowed');
 
   useLayoutEffect(() => {
     if (import.meta.env.DEV) { setState('allowed'); return; }
     let active = true;
     const controller = new AbortController();
-    setState('checking');
     void (async () => {
       try {
         const fingerprint = await fingerprintForSession();
@@ -52,25 +48,21 @@ export const DeviceAccessGate: React.FC<React.PropsWithChildren> = ({ children }
         });
         if (!active) return;
         if (response.status === 403) { setState('blocked'); return; }
-        if (!response.ok) { setState('error'); return; }
+        // A network/configuration failure is not evidence of a blocked device.
+        // Keep the site usable; booking APIs perform their own mandatory check.
+        if (!response.ok) { setState('allowed'); return; }
         const data = await response.json();
-        if (!active || data.allowed !== true || typeof data.deviceId !== 'string') { setState('error'); return; }
+        if (!active) return;
+        if (data.allowed !== true || typeof data.deviceId !== 'string') { setState('allowed'); return; }
         try { localStorage.setItem('fastpointcab-device-id', data.deviceId); } catch { /* Cookies remain authoritative. */ }
         setState('allowed');
       } catch {
-        if (active) setState('error');
+        if (active) setState('allowed');
       }
     })();
     return () => { active = false; controller.abort(); };
-  }, [pathname, retry]);
+  }, [pathname]);
 
   if (state === 'blocked') return <AccessBlocked />;
-  if (state === 'error') return (
-    <main className="flex min-h-[100dvh] flex-col items-center justify-center bg-white px-6 text-center">
-      <p className="text-base text-gray-700">{t('Unable to verify website access right now. Please retry.')}</p>
-      <button type="button" onClick={() => setRetry((value) => value + 1)} className="mt-4 rounded-lg bg-[#FF5F68] px-5 py-3 font-bold text-white">{t('Retry')}</button>
-    </main>
-  );
-  if (state === 'checking') return <div className="min-h-[100dvh] bg-white" aria-hidden="true" />;
   return <>{children}</>;
 };
