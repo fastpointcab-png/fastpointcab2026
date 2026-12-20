@@ -41,6 +41,16 @@ function doPost(e) {
 // The original booking layout and success response are intentionally preserved.
 function saveBooking_(data) {
   var sheet = bookingSheet_();
+  // An exit can send the same keepalive request more than once. Only abandoned
+  // leads are deduplicated here; the caller skips Brevo for duplicate:true.
+  if (data.isLead === true && typeof data.leadId === 'string' && data.leadId) {
+    var lastBookingRow = sheet.getLastRow();
+    if (lastBookingRow >= 2) {
+      var existingLead = sheet.getRange(2, 2, lastBookingRow - 1, 1)
+        .createTextFinder(data.leadId).matchEntireCell(true).findNext();
+      if (existingLead) return json_({ result: 'success', duplicate: true });
+    }
+  }
   var lastColumn = sheet.getLastColumn();
   var headers = sheet.getRange(1, 1, 1, Math.max(lastColumn, 1)).getValues()[0];
   var deviceIdColumn = headers.indexOf('device_id') + 1;

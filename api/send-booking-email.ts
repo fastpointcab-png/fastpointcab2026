@@ -99,7 +99,7 @@ export default async function handler(req: any, res: any) {
   const bookingId = typeof req.body?.bookingId === 'string' ? req.body.bookingId : '';
   const scriptUrl = process.env.GOOGLE_SCRIPT_URL || process.env.VITE_GOOGLE_SCRIPT_URL;
 
-  if (!bookingId || bookingId.length > 100 || !scriptUrl || !validEmailContent(emailContent) || !/^.*ABANDONED LEAD:\s/.test(emailContent.subject) || !bookingDetails || typeof bookingDetails.phone !== 'string' || !/^[6-9]\d{9}$/.test(bookingDetails.phone) || typeof bookingDetails.pickup !== 'string' || bookingDetails.pickup.length === 0 || bookingDetails.pickup.length > 500) {
+  if (!bookingId || bookingId.length > 100 || !scriptUrl || !validEmailContent(emailContent) || !/^.*ABANDONED LEAD:\s/.test(emailContent.subject) || !bookingDetails || typeof bookingDetails.phone !== 'string' || !/^[6-9]\d{9}$/.test(bookingDetails.phone) || typeof bookingDetails.pickup !== 'string' || bookingDetails.pickup.length > 500 || typeof bookingDetails.drop !== 'string' || bookingDetails.drop.length > 500 || (!bookingDetails.pickup && !bookingDetails.drop)) {
     res.status(400).json({ error: 'Invalid booking email request' });
     return;
   }

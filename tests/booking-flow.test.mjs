@@ -100,6 +100,25 @@ test('existing Apps Script result success receipt triggers abandoned email with 
   assert.equal(emails, 1);
 });
 
+test('duplicate abandoned Lead ID skips Brevo and drop-only eligibility is accepted', async () => {
+  let emails = 0;
+  globalThis.fetch = async (url) => {
+    if (url === 'https://sheet.test') return new Response(JSON.stringify({ result: 'success', duplicate: true }));
+    emails++;
+    return new Response('{}', { status: 201 });
+  };
+  const req = request('lead-duplicate');
+  req.body.bookingId = 'lead-duplicate';
+  req.body.bookingDetails.pickup = '';
+  req.body.bookingDetails.drop = 'Destination';
+  req.body.emailContent.subject = 'ABANDONED LEAD: 9876543210';
+  const res = response();
+  await saveAbandonedBooking(req, res);
+  assert.equal(res.code, 201);
+  assert.equal(res.body.persisted, true);
+  assert.equal(emails, 0);
+});
+
 test('email attempt completes in the same invocation', async () => {
   let emails = 0;
   globalThis.fetch = async (url, init) => {

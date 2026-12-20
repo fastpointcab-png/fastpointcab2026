@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback, memo } from 'react';
 import { BookingDetails, VehicleType, TripType, FareBreakdown, PlaceData } from '../types';
 import { MapPin, User, Phone, Smartphone, Car, Calendar, Clock, ArrowRight, ArrowLeft, CheckCircle2, MessageCircle, Map as MapIcon, AlertTriangle, Repeat, Navigation, Package, X, ChevronUp, ChevronDown, Locate } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { sendBookingEmail } from '../services/emailService';
 import { ensureDeviceAccess } from './DeviceAccessGate';
 import { motion } from 'framer-motion';
@@ -23,6 +23,17 @@ const getGeolocationErrorMessage = (error: GeolocationPositionError | any) => {
 };
 
 const TripTypeRental = (TripType as any).RENTAL || 'Rental' as TripType;
+const LEAD_ID_KEY = 'fastpointcab-active-lead-id';
+const newLeadId = () => `lead_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`;
+const savedLeadId = () => {
+  try {
+    const existing = sessionStorage.getItem(LEAD_ID_KEY);
+    if (existing && /^lead_\d+_[a-z0-9]+$/.test(existing)) return existing;
+    const id = newLeadId();
+    sessionStorage.setItem(LEAD_ID_KEY, id);
+    return id;
+  } catch { return newLeadId(); }
+};
 
 const API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
 const IST_TIME_ZONE = 'Asia/Kolkata';
@@ -1321,7 +1332,7 @@ export const BookingForm: React.FC<{ forceMapActive?: boolean; onMapBack?: () =>
     );
   };
 
-  const sessionLeadId = useRef(`lead_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`);
+  const sessionLeadId = useRef(savedLeadId());
   const isSubmittingRef = useRef(false);
 
   useEffect(() => {
@@ -1943,12 +1954,13 @@ style.innerHTML = `
   // Abandoned Lead Capture Logic
   const leadSentRef = useRef(false);
   const submittedRef = useRef(false);
+  const exitSnapshotRef = useRef<BookingDetails | null>(null);
   useEffect(() => {
     submittedRef.current = submitted;
   }, [submitted]);
 
-  const handleAbandonment = useCallback(async () => {
-    const currentFormData = formDataRef.current;
+  const handleAbandonment = useCallback(() => {
+    const currentFormData = exitSnapshotRef.current || formDataRef.current;
     const currentSubmitted = submittedRef.current;
     const currentStep = stepRef.current;
 
@@ -1963,6 +1975,7 @@ style.innerHTML = `
     ) {
       const bookingData = {
         ...currentFormData,
+        leadId: sessionLeadId.current,
         isLead: true,
         estimatedFare: currentFormData.estimatedFare || (currentStep >= 2 ? 'Abandoned at Vehicle/Summary Select' : 'Abandoned Lead (Step 1)')
       };
@@ -1970,35 +1983,51 @@ style.innerHTML = `
       // ⚠️ Mark as sent synchronously BEFORE async calls to prevent duplicate triggers
       leadSentRef.current = true;
       
-      console.log('Capturing abandoned lead...');
-
-      // The server records the lead before sending its notification. Keeping
-      // this as one request prevents the old client-side fire-and-forget sheet
-      // write from racing the notification request and creating duplicates.
-      void ensureDeviceAccess().then((access) => {
-        if (access === 'blocked') return;
-        void sendBookingEmail(bookingData);
-      });
+      // Reserve a new ID for the next form; retries of this snapshot keep the
+      // same Lead ID, which the server uses for idempotency.
+      try { sessionStorage.setItem(LEAD_ID_KEY, newLeadId()); } catch { /* Storage may be disabled. */ }
+      // The existing keepalive request saves to Sheets before sending Brevo.
+      // Do not wait for a device-access preflight during page unload.
+      void sendBookingEmail(bookingData);
+      return true;
     }
+    return false;
+  }, []);
+
+  const startNextLead = useCallback(() => {
+    sessionLeadId.current = savedLeadId();
+    leadSentRef.current = false;
+    exitSnapshotRef.current = null;
+    formDataRef.current = { ...formDataRef.current, leadId: sessionLeadId.current };
   }, []);
 
   useEffect(() => {
     const onVisibilityChange = () => {
       if (document.visibilityState === 'hidden') {
-        handleAbandonment();
-      }
+        exitSnapshotRef.current = { ...formDataRef.current };
+      } else exitSnapshotRef.current = null;
+    };
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted && leadSentRef.current && !submittedRef.current) startNextLead();
     };
 
-    // iOS Safari reliability: pagehide
+    // A hidden tab may return. pagehide (or beforeunload) confirms departure.
     window.addEventListener('pagehide', handleAbandonment);
+    window.addEventListener('pageshow', onPageShow);
     document.addEventListener('visibilitychange', onVisibilityChange);
 
     return () => {
       window.removeEventListener('pagehide', handleAbandonment);
+      window.removeEventListener('pageshow', onPageShow);
       document.removeEventListener('visibilitychange', onVisibilityChange);
-      handleAbandonment();
     };
-  }, [handleAbandonment]);
+  }, [handleAbandonment, startNextLead]);
+
+  const bookingPath = useLocation().pathname;
+  useEffect(() => () => {
+    // StrictMode also cleans up effects; require an actual route change.
+    if (window.location.pathname !== bookingPath) handleAbandonment();
+  }, [bookingPath, handleAbandonment]);
 
   // Keep pristine pages eligible for the browser back/forward cache. Once a
   // user has entered enough booking data for abandoned-lead capture, retain
@@ -2098,6 +2127,7 @@ style.innerHTML = `
       
       if (typeof result !== 'boolean' && result.persisted) {
         submittedRef.current = true;
+        try { sessionStorage.setItem(LEAD_ID_KEY, newLeadId()); } catch { /* Storage may be disabled. */ }
         navigate('/booking-confirmed', { replace: true, state: { booking: { ...formData, leadId: bookingId }, emailAccepted: result.emailAccepted } });
       } else if (typeof result !== 'boolean' && result.status === 403) {
         isSubmittingRef.current = false;
@@ -2109,6 +2139,7 @@ style.innerHTML = `
         const bookingVerified = await verifyBookingStatus(result.bookingId || bookingId);
         if (bookingVerified) {
           submittedRef.current = true;
+          try { sessionStorage.setItem(LEAD_ID_KEY, newLeadId()); } catch { /* Storage may be disabled. */ }
           navigate('/booking-confirmed', { replace: true, state: { booking: { ...formData, leadId: bookingId }, emailAccepted: false } });
         } else {
           isSubmittingRef.current = false;
@@ -2370,8 +2401,7 @@ const handleWhatsAppConfirm = () => {
           type="button"
           onClick={() => {
             // Capture lead immediately before we clear or reset anything!
-            handleAbandonment();
-            leadSentRef.current = false; // Reset tracker for future attempts
+            if (handleAbandonment()) startNextLead();
 
             if (onMapBack) {
               onMapBack();
@@ -2381,6 +2411,7 @@ const handleWhatsAppConfirm = () => {
             // Fall back to home screen by resetting locations and step
             setFormData(prev => ({ 
               ...prev, 
+              leadId: sessionLeadId.current,
               pickup: '', 
               drop: '', 
               distance: '', 
@@ -2684,6 +2715,7 @@ const handleWhatsAppConfirm = () => {
                   key={cat.id}
                   type="button"
                   onClick={() => {
+                    if (!isActive && handleAbandonment()) startNextLead();
                     let newTripType = TripType.LOCAL;
                     if (cat.id === 'outstation') {
                       newTripType = TripType.ONE_WAY;
@@ -2692,6 +2724,7 @@ const handleWhatsAppConfirm = () => {
                     }
                     setFormData(prev => ({ 
                       ...prev, 
+                      leadId: sessionLeadId.current,
                       tripType: newTripType, 
                       estimatedFare: '', 
                       distance: '',

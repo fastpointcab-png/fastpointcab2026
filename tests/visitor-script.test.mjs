@@ -74,6 +74,9 @@ test('existing bookings and visitor tabs remain separate; dedup, flags, status a
   assert.equal(booking.rows.length, 2);
   assert.equal(booking.rows[1][11], 'device');
   assert.equal(booking.rows[1][12], 'fingerprint');
+  assert.equal(post({ isLead: true, leadId: 'lead_1_abc', phone: '9876543210', pickup: 'Pickup' }).result, 'success');
+  assert.equal(post({ isLead: true, leadId: 'lead_1_abc', phone: '9876543210', pickup: 'Pickup' }).duplicate, true);
+  assert.equal(booking.rows.length, 3);
   const device = randomUUID();
   const visits = [];
   for (let i = 0; i < 5; i++) {
@@ -101,5 +104,5 @@ test('existing bookings and visitor tabs remain separate; dedup, flags, status a
   sheets.get('All Visitors').rows[1][0] = '2020-01-01 00:00:00';
   context.cleanupVisitorTracking();
   assert.equal(sheets.get('All Visitors').rows.length, 15);
-  assert.equal(booking.rows.length, 2);
+  assert.equal(booking.rows.length, 3);
 });
