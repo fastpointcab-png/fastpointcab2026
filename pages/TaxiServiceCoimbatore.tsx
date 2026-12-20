@@ -8,13 +8,13 @@ export const TaxiServiceCoimbatore: React.FC = () => {
     <div className="min-h-screen bg-white pb-14 sm:pb-16 lg:pb-20">
       <div className="container mx-auto max-w-7xl px-4 sm:px-5 md:px-6 lg:px-8">
         <header className="max-w-4xl pb-10 pt-10 md:pb-14 md:pt-16">
-          <p className="mb-3 text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#FF5F68]">Coimbatore Taxi Booking</p>
+          <p className="mb-3 text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#C81E38]">Coimbatore Taxi Booking</p>
           <h1 className="text-4xl font-extrabold leading-tight tracking-[-0.035em] text-[#0B1733] md:text-6xl">Taxi Service in Coimbatore</h1>
           <p className="mt-5 max-w-2xl text-base font-medium leading-7 text-slate-600 md:text-lg">
             FastPointCab provides online taxi booking for local Coimbatore rides, airport transfers, hourly rentals, and outstation travel.
           </p>
           <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-            <Link to="/" state={{ scrollToBook: true }} className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#FF5F68] px-6 py-3.5 text-[11px] font-extrabold uppercase tracking-[0.12em] text-white transition-colors hover:bg-[#F04F59]">
+            <Link to="/" state={{ scrollToBook: true }} className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#C81E38] px-6 py-3.5 text-[11px] font-extrabold uppercase tracking-[0.12em] text-white transition-colors hover:bg-[#A9182F]">
               Book a Taxi <ArrowRight size={16} />
             </Link>
             <a href="tel:+919488834020" className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 px-6 py-3.5 text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#0B1733] transition-colors hover:bg-slate-50">
@@ -31,7 +31,7 @@ export const TaxiServiceCoimbatore: React.FC = () => {
                 <h3 className="text-lg font-extrabold text-[#0B1733]">{service.title}</h3>
                 <p className="mt-2 text-sm font-medium leading-7 text-slate-600">{service.description}</p>
                 <ul className="mt-4 space-y-2">
-                  {service.features.map((feature) => <li key={feature} className="flex items-start gap-2 text-sm leading-6 text-slate-600"><Check size={15} className="mt-1 shrink-0 text-[#FF5F68]" />{feature}</li>)}
+                  {service.features.map((feature) => <li key={feature} className="flex items-start gap-2 text-sm leading-6 text-slate-600"><Check size={15} className="mt-1 shrink-0 text-[#C81E38]" />{feature}</li>)}
                 </ul>
               </article>
             ))}

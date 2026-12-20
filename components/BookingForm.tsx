@@ -4,9 +4,9 @@ import { MapPin, User, Phone, Smartphone, Car, Calendar, Clock, ArrowRight, Arro
 import { useLocation, useNavigate } from 'react-router-dom';
 import { sendBookingEmail } from '../services/emailService';
 import { ensureDeviceAccess } from './DeviceAccessGate';
-import { motion } from 'framer-motion';
 import { LanguageSwitch, localizedAlert, useLanguage } from '../i18n';
 
+const OutstationSelectionIndicator = React.lazy(() => import('./OutstationSelectionIndicator').then((module) => ({ default: module.OutstationSelectionIndicator })));
 declare const google: any;
 
 const getGeolocationErrorMessage = (error: GeolocationPositionError | any) => {
@@ -36,6 +36,45 @@ const savedLeadId = () => {
 };
 
 const API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
+let mapsLoadPromise: Promise<void> | null = null;
+
+const loadGoogleMapsScript = (): Promise<void> => {
+  if ((window as any).google?.maps) return Promise.resolve();
+  if (mapsLoadPromise) return mapsLoadPromise;
+
+  mapsLoadPromise = new Promise<void>((resolve, reject) => {
+    const existing = document.querySelector<HTMLScriptElement>('script[src*="maps.googleapis.com/maps/api/js"]');
+    const script = existing || document.createElement('script');
+    const timeout = window.setTimeout(() => fail(new Error('Google Maps timed out')), 15000);
+
+    const cleanup = () => {
+      window.clearTimeout(timeout);
+      script.removeEventListener('load', loaded);
+      script.removeEventListener('error', failed);
+    };
+    const fail = (error: Error) => {
+      cleanup();
+      script.remove();
+      mapsLoadPromise = null;
+      reject(error);
+    };
+    const loaded = () => {
+      if (!(window as any).google?.maps) return fail(new Error('Google Maps unavailable'));
+      cleanup();
+      resolve();
+    };
+    const failed = () => fail(new Error('Google Maps failed to load'));
+
+    script.addEventListener('load', loaded, { once: true });
+    script.addEventListener('error', failed, { once: true });
+    if (!existing) {
+      script.src = `https://maps.googleapis.com/maps/api/js?key=${API_KEY}&libraries=places`;
+      script.async = true;
+      document.head.appendChild(script);
+    }
+  });
+  return mapsLoadPromise;
+};
 const IST_TIME_ZONE = 'Asia/Kolkata';
 
 type IstDateTime = { date: string; time: string };
@@ -535,7 +574,7 @@ const InputWrapper = memo(({ children, icon: Icon, label }: { children: React.Re
   <div className="relative group w-full">
     {label && <label className="block text-[9px] font-bold text-slate-400  uppercase tracking-widest mb-1.5 ml-1">{label}</label>}
     <div className="relative">
-      <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#FF6467] transition-colors duration-300 pointer-events-none z-10">
+      <div className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[#C81E38] transition-colors duration-300 pointer-events-none z-10">
         <Icon size={16} />
       </div>
       {children}
@@ -714,7 +753,7 @@ const LocationSearchOverlay = ({ type, onSelect, onClose, googleLoaded, initialV
         <div className="flex items-center justify-between mb-4">
           <button 
             onClick={onClose} 
-            className="flex items-center gap-1 text-[#FF6467] hover:bg-slate-50  p-2 -ml-2 rounded-xl transition-all min-h-[44px]"
+            className="flex items-center gap-1 text-[#C81E38] hover:bg-slate-50  p-2 -ml-2 rounded-xl transition-all min-h-[44px]"
           >
             <ArrowLeft size={20} />
             <span className="text-[11px] font-black uppercase tracking-widest">Back</span>
@@ -742,9 +781,9 @@ const LocationSearchOverlay = ({ type, onSelect, onClose, googleLoaded, initialV
             onClick={() => setClickedToType(true)}
             onFocus={() => setClickedToType(true)}
             placeholder={type === 'pickup' ? "Enter pickup location..." : "Enter destination..."}
-            className={`w-full bg-slate-100  border-2 border-transparent focus:border-[#FF6467]/20 rounded-2xl pl-12 ${type === 'pickup' ? 'pr-24' : 'pr-12'} py-4 min-h-[48px] text-[13px] font-bold outline-none  transition-all shadow-inner`}
+            className={`w-full bg-slate-100  border-2 border-transparent focus:border-[#C81E38]/20 rounded-2xl pl-12 ${type === 'pickup' ? 'pr-24' : 'pr-12'} py-4 min-h-[48px] text-[13px] font-bold outline-none  transition-all shadow-inner`}
           />
-          <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 text-[#FF6467]" size={18} />
+          <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 text-[#C81E38]" size={18} />
           <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-2 z-10">
             {type === 'pickup' && (
               <button
@@ -754,7 +793,7 @@ const LocationSearchOverlay = ({ type, onSelect, onClose, googleLoaded, initialV
                   handleUseGPS();
                 }}
                 disabled={locating}
-                className="w-9 h-9 bg-[#FF6467] hover:bg-[#e55a5d] text-white rounded-full flex items-center justify-center transition-all shadow-md active:scale-90 cursor-pointer"
+                className="w-9 h-9 bg-[#C81E38] hover:bg-[#A9182F] text-white rounded-full flex items-center justify-center transition-all shadow-md active:scale-90 cursor-pointer"
                 title="Use current GPS location"
               >
                 <Locate size={16} className={`stroke-[3px] ${locating ? 'animate-spin' : ''}`} />
@@ -775,7 +814,7 @@ const LocationSearchOverlay = ({ type, onSelect, onClose, googleLoaded, initialV
         </div>
         {gpsError && (
           <div className="mt-2 p-2.5 bg-rose-50  border border-rose-200  rounded-xl flex items-center gap-2 text-rose-800  text-[11px] font-semibold">
-            <AlertTriangle size={14} className="shrink-0 text-[#FF6467]" />
+            <AlertTriangle size={14} className="shrink-0 text-[#C81E38]" />
             <span>{gpsError}</span>
           </div>
         )}
@@ -821,7 +860,7 @@ const LocationSearchOverlay = ({ type, onSelect, onClose, googleLoaded, initialV
               </div>
 
               <div className="flex-1 min-w-0">
-                <div className="text-[14px] font-semibold text-[#FF6467]  leading-5">
+                <div className="text-[14px] font-semibold text-[#C81E38]  leading-5">
                   <span translate="no">{p.structured_formatting?.main_text || p.description}</span>
                 </div>
 
@@ -1188,33 +1227,7 @@ export const BookingForm: React.FC<{ forceMapActive?: boolean; onMapBack?: () =>
   const [mapReady, setMapReady] = useState(false);
 
   const loadGoogleMaps = useCallback(() => {
-    if ((window as any).google?.maps) {
-      setGoogleLoaded(true);
-      return Promise.resolve();
-    }
-
-    const existingScript = document.querySelector<HTMLScriptElement>(`script[src*="maps.googleapis.com/maps/api/js"]`);
-    if (existingScript) {
-      return new Promise<void>((resolve) => {
-        existingScript.addEventListener('load', () => {
-          setGoogleLoaded(true);
-          resolve();
-        }, { once: true });
-      });
-    }
-
-    return new Promise<void>((resolve, reject) => {
-      const script = document.createElement('script');
-      script.src = `https://maps.googleapis.com/maps/api/js?key=${API_KEY}&libraries=places`;
-      script.async = true;
-      script.defer = true;
-      script.onload = () => {
-        setGoogleLoaded(true);
-        resolve();
-      };
-      script.onerror = reject;
-      document.head.appendChild(script);
-    });
+    return loadGoogleMapsScript().then(() => setGoogleLoaded(true));
   }, []);
 
   const getTomorrowDate = () => {
@@ -1421,7 +1434,7 @@ style.innerHTML = `
 
   .pac-item .pac-item-query {
     font-weight: 900 !important;
-    color: #FF6467 !important; /* custom highlight */
+    color: #C81E38 !important; /* custom highlight */
   }
 
   .pac-item .pac-item-subtitle {
@@ -1562,7 +1575,7 @@ style.innerHTML = `
       directionsService.current = new google.maps.DirectionsService();
       directionsRenderer.current = new google.maps.DirectionsRenderer({
         map: mapInstance.current,
-        polylineOptions: { strokeColor: "#FF6467", strokeWeight: 6, strokeOpacity: 0.95 },
+        polylineOptions: { strokeColor: "#C81E38", strokeWeight: 6, strokeOpacity: 0.95 },
         suppressMarkers: false,
         preserveViewport: true
       });
@@ -2389,7 +2402,7 @@ const handleWhatsAppConfirm = () => {
           <div ref={setMapNode} className="w-full h-full" />
           {mapError && (
             <div className="absolute top-[calc(env(safe-area-inset-top,16px)+190px)] md:top-auto md:bottom-2 left-4 right-4 md:left-2 md:right-2 bg-rose-50/95  border border-rose-200  p-1.5 px-2.5 rounded-xl flex items-center gap-2 shadow-md animate-in fade-in slide-in-from-bottom-1 z-10">
-              <AlertTriangle size={12} className="text-[#FF6467] shrink-0" />
+              <AlertTriangle size={12} className="text-[#C81E38] shrink-0" />
               <span className="text-[9px] text-rose-800  font-bold uppercase tracking-wider">{mapError}</span>
             </div>
           )}
@@ -2508,7 +2521,7 @@ const handleWhatsAppConfirm = () => {
                 e.stopPropagation();
                 setSheetPosition('half');
               }}
-              className="bg-[#FF6467] text-slate-950 text-[9px] font-black uppercase tracking-widest px-3 py-1.5 rounded-xl shadow-md flex items-center gap-2 hover:bg-[#FF7075] active:scale-95 transition-all"
+              className="bg-[#C81E38] text-white text-[9px] font-black uppercase tracking-widest px-3 py-1.5 rounded-xl shadow-md flex items-center gap-2 hover:bg-[#A9182F] active:scale-95 transition-all"
             >
               <span>Book</span>
               <ChevronUp size={15} className="stroke-[4px]" />
@@ -2523,10 +2536,10 @@ const handleWhatsAppConfirm = () => {
               {step === 1 ? 'Enter Locations' : step === 2 ? 'Enter Mobile' : step === 3 ? 'Select Vehicle' : 'Trip Summary'}
             </h3>
             <div className="flex gap-1.5">
-              <div className={`h-1.5 w-4 rounded-full transition-all duration-300 ${step === 1 ? 'w-8 bg-[#FF6467]' : 'bg-slate-200 '}`} />
-              <div className={`h-1.5 w-4 rounded-full transition-all duration-300 ${step === 2 ? 'w-8 bg-[#FF6467]' : 'bg-slate-200 '}`} />
-              <div className={`h-1.5 w-4 rounded-full transition-all duration-300 ${step === 3 ? 'w-8 bg-[#FF6467]' : 'bg-slate-200 '}`} />
-              <div className={`h-1.5 w-4 rounded-full transition-all duration-300 ${step === 4 ? 'w-8 bg-[#FF6467]' : 'bg-slate-200 '}`} />
+              <div className={`h-1.5 w-4 rounded-full transition-all duration-300 ${step === 1 ? 'w-8 bg-[#C81E38]' : 'bg-slate-200 '}`} />
+              <div className={`h-1.5 w-4 rounded-full transition-all duration-300 ${step === 2 ? 'w-8 bg-[#C81E38]' : 'bg-slate-200 '}`} />
+              <div className={`h-1.5 w-4 rounded-full transition-all duration-300 ${step === 3 ? 'w-8 bg-[#C81E38]' : 'bg-slate-200 '}`} />
+              <div className={`h-1.5 w-4 rounded-full transition-all duration-300 ${step === 4 ? 'w-8 bg-[#C81E38]' : 'bg-slate-200 '}`} />
             </div>
           </div>
         )}
@@ -2591,7 +2604,7 @@ const handleWhatsAppConfirm = () => {
                   {/* Duration (Round Trip only) */}
                   {formData.tripType === TripType.ROUND_TRIP && (
                     <div className={`${isMapActive && isMobileScreen ? 'col-span-2 p-2 rounded-xl bg-slate-50 border border-slate-100' : 'flex-1 pl-3'} flex items-center gap-1.5 min-w-0`}>
-                      <Clock size={13} className="text-[#FF6467] shrink-0" />
+                      <Clock size={13} className="text-[#C81E38] shrink-0" />
                       <div className="flex-1 min-w-0">
                         <span className="block text-[8px] font-black text-slate-400  uppercase tracking-widest mb-0.5 truncate">Duration</span>
                         <select
@@ -2617,7 +2630,7 @@ const handleWhatsAppConfirm = () => {
                     <button
                       type="button"
                       onClick={() => void syncAuthoritativeTime()}
-                      className="shrink-0 font-black uppercase tracking-wider text-[#FF6467]"
+                      className="shrink-0 font-black uppercase tracking-wider text-[#C81E38]"
                     >
                       Retry
                     </button>
@@ -2625,14 +2638,14 @@ const handleWhatsAppConfirm = () => {
                 )}
 
               <div className={`${isMapActive && isMobileScreen
-                ? 'w-full min-h-[64px] bg-white border border-slate-200 focus-within:border-[#FF6269] focus-within:ring-4 focus-within:ring-[#FF6269]/10 rounded-2xl p-3 flex items-center gap-3 transition-all shadow-none'
-                : 'w-full bg-[#FF6467]/5 border-2 border-[#FF6467] focus-within:ring-4 focus-within:ring-[#FF6467]/20 rounded-xl p-2.5 px-3.5 flex items-center gap-3 transition-all shadow-md shadow-[#FF6467]/5'
+                ? 'w-full min-h-[64px] bg-white border border-slate-200 focus-within:border-[#C81E38] focus-within:ring-4 focus-within:ring-[#C81E38]/10 rounded-2xl p-3 flex items-center gap-3 transition-all shadow-none'
+                : 'w-full bg-[#C81E38]/5 border-2 border-[#C81E38] focus-within:ring-4 focus-within:ring-[#C81E38]/20 rounded-xl p-2.5 px-3.5 flex items-center gap-3 transition-all shadow-md shadow-[#C81E38]/5'
               } relative overflow-hidden text-left mt-2`}>
-                <span className={`flex h-8 w-[42px] shrink-0 items-center justify-center text-[13px] font-semibold leading-none select-none border-r pr-2 ${isMapActive && isMobileScreen ? 'text-slate-700 border-slate-200' : 'text-[#FF6467] border-[#FF6467]/20'}`}>
+                <span className={`flex h-8 w-[42px] shrink-0 items-center justify-center text-[13px] font-semibold leading-none select-none border-r pr-2 ${isMapActive && isMobileScreen ? 'text-slate-700 border-slate-200' : 'text-[#C81E38] border-[#C81E38]/20'}`}>
                   +91
                 </span>
                 <div className="flex min-w-0 flex-1 flex-col justify-center">
-                  <span className={`block text-[8px] font-black uppercase tracking-widest mb-0.5 ${isMapActive && isMobileScreen ? 'text-slate-500' : 'text-[#FF6467]'}`}>Mobile Number</span>
+                  <span className={`block text-[8px] font-black uppercase tracking-widest mb-0.5 ${isMapActive && isMobileScreen ? 'text-slate-500' : 'text-[#C81E38]'}`}>Mobile Number</span>
                   <input
                     ref={phoneInputRef}
                     type="tel"
@@ -2657,7 +2670,7 @@ const handleWhatsAppConfirm = () => {
                         e.target.blur();
                       }
                     }}
-                    className={`w-full min-w-0 bg-transparent border-none p-0 focus:ring-0 font-black outline-none text-slate-900 ${isMapActive && isMobileScreen ? 'h-8 text-base leading-6 placeholder-slate-400 scroll-mb-24' : 'text-xs placeholder-[#FF6467]/40'}`}
+                    className={`w-full min-w-0 bg-transparent border-none p-0 focus:ring-0 font-black outline-none text-slate-900 ${isMapActive && isMobileScreen ? 'h-8 text-base leading-6 placeholder-slate-400 scroll-mb-24' : 'text-xs placeholder-[#C81E38]/40'}`}
                     maxLength={10}
                     autoComplete="tel-national"
                     enterKeyHint="done"
@@ -2685,7 +2698,7 @@ const handleWhatsAppConfirm = () => {
                   }
                   setStep(3);
                 }}
-                className="w-full bg-[#FF7075] hover:bg-[#FF6467] text-white font-bold py-4 rounded-2xl shadow-lg shadow-[#FF7075]/20 uppercase tracking-widest text-xs active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full bg-[#C81E38] hover:bg-[#A9182F] text-white font-bold py-4 rounded-2xl shadow-lg shadow-[#C81E38]/20 uppercase tracking-widest text-xs active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer"
               >
                 Let’s Choose a Vehicle <ArrowRight size={14} />
               </button>
@@ -2766,11 +2779,9 @@ const handleWhatsAppConfirm = () => {
                     `}
                   >
                     {isSelected && (
-                      <motion.div
-                        layoutId="activeOutstationSubtype"
-                        className="absolute inset-0 bg-white  rounded-lg shadow-sm border border-slate-200/20 "
-                        transition={{ type: 'spring', stiffness: 400, damping: 30 }}
-                      />
+                      <React.Suspense fallback={<div className="absolute inset-0 bg-white rounded-lg shadow-sm border border-slate-200/20" />}>
+                        <OutstationSelectionIndicator />
+                      </React.Suspense>
                     )}
                     <span className="relative z-10">{subType.label}</span>
                   </button>
@@ -2809,7 +2820,7 @@ const handleWhatsAppConfirm = () => {
                       e.stopPropagation();
                       handleDesktopUseGPS();
                     }}
-                    className="flex h-[30px] w-[30px] cursor-pointer items-center justify-center rounded-full bg-[#FF6467] text-white transition-all hover:bg-[#FF6467] active:scale-90"
+                    className="flex h-[30px] w-[30px] cursor-pointer items-center justify-center rounded-full bg-[#C81E38] text-white transition-all hover:bg-[#A9182F] active:scale-90"
                     title="Use current GPS location"
                   >
                     <Locate size={13} className="stroke-[3px]" />
@@ -2833,7 +2844,7 @@ const handleWhatsAppConfirm = () => {
 
             {gpsErrorPickup && (
               <div className="mt-2 p-2.5 bg-rose-50 border border-rose-200 rounded-xl flex items-center gap-2 text-rose-800 text-[11px] font-semibold">
-                <AlertTriangle size={14} className="shrink-0 text-[#FF6467]" />
+                <AlertTriangle size={14} className="shrink-0 text-[#C81E38]" />
                 <span>{gpsErrorPickup}</span>
               </div>
             )}
@@ -2870,7 +2881,7 @@ const handleWhatsAppConfirm = () => {
           {/* Local Package Select */}
           {formData.tripType === TripTypeRental && (
             <div className="bg-slate-50  border border-slate-200/60  rounded-xl p-2 px-3 flex items-center gap-3 shadow-sm">
-              <Package size={14} className="text-[#FF6467]" />
+              <Package size={14} className="text-[#C81E38]" />
               <div className="flex-1">
                 <span className="block text-[8px] font-black text-slate-400  uppercase tracking-widest mb-0.5">Local Package</span>
                 <select
@@ -2912,7 +2923,7 @@ const handleWhatsAppConfirm = () => {
                 type="button" 
                 id="btn-next-step"
                 onClick={handleNextStep} 
-                className="w-full bg-[#FF7075] hover:bg-[#FF6467] text-white font-bold py-4 rounded-2xl shadow-lg shadow-[#FF7075]/20 uppercase tracking-widest text-xs active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full bg-[#C81E38] hover:bg-[#A9182F] text-white font-bold py-4 rounded-2xl shadow-lg shadow-[#C81E38]/20 uppercase tracking-widest text-xs active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer"
               >
                 Continue <ArrowRight size={18} />
               </button>
@@ -2930,7 +2941,7 @@ const handleWhatsAppConfirm = () => {
                 setStep(2);
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="flex items-center gap-1.5 text-[#FF6467] hover:bg-slate-50  p-1.5 -ml-1 rounded-lg transition-all"
+              className="flex items-center gap-1.5 text-[#C81E38] hover:bg-slate-50  p-1.5 -ml-1 rounded-lg transition-all"
             >
               <ArrowLeft size={16} />
               <span className="text-[10px] font-black uppercase tracking-widest">Back</span>
@@ -2966,7 +2977,7 @@ const handleWhatsAppConfirm = () => {
                       ? v.type === VehicleType.CUSTOM ? 'p-3.5' : 'min-h-[112px] h-[112px] max-h-[112px] p-3.5'
                       : 'p-6'}
                     ${formData.vehicleType === v.type 
-                      ? 'border-[#FF6467] bg-[#FF6467]/5 ' 
+                      ? 'border-[#C81E38] bg-[#C81E38]/5 '
                       : 'border-slate-50  bg-white '}
                   `}
                 >
@@ -3042,7 +3053,7 @@ const handleWhatsAppConfirm = () => {
             <button
               type="button"
               disabled={loading}
-              className="flex-1 bg-[#FF7075] hover:bg-[#FF6467] text-white font-bold py-4 rounded-2xl shadow-lg shadow-[#FF7075]/20 uppercase tracking-widest text-xs active:scale-95 transition-all"
+              className="flex-1 bg-[#C81E38] hover:bg-[#A9182F] text-white font-bold py-4 rounded-2xl shadow-lg shadow-[#C81E38]/20 uppercase tracking-widest text-xs active:scale-95 transition-all"
               onClick={() => {
                 if (!formData.vehicleType) {
                   localizedAlert("Please select a vehicle.");
@@ -3080,11 +3091,11 @@ const handleWhatsAppConfirm = () => {
                   : 'w-10 h-10 gap-1.5 py-1'
                 }
               `}>
-                <div className={`rounded-full border-2 border-[#FF6467]
+                <div className={`rounded-full border-2 border-[#C81E38]
                   ${isMobileSummary ? 'w-2 h-2' : 'w-2 h-2'}
                 `} />
-                <div className={`w-px flex-1 ${isMobileSummary ? 'bg-[#FF6269]/30' : 'bg-slate-200'}`} />
-                <div className={`rounded-full bg-[#FF6467]
+                <div className={`w-px flex-1 ${isMobileSummary ? 'bg-[#C81E38]/30' : 'bg-slate-200'}`} />
+                <div className={`rounded-full bg-[#C81E38]
                   ${isMobileSummary ? 'w-2 h-2' : 'w-2 h-2'}
                 `} />
               </div>
@@ -3128,22 +3139,22 @@ const handleWhatsAppConfirm = () => {
               <div>
                 <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest block mb-0.5">Departure</span>
                 <div className="flex items-center gap-1.5">
-                  <Calendar size={12} className="text-[#FF6467]" />
+                  <Calendar size={12} className="text-[#C81E38]" />
                   <p className="text-[10px] font-bold text-slate-900">{formData.date}</p>
                 </div>
                 <div className="flex items-center gap-1.5 mt-1">
-                  <Clock size={12} className="text-[#FF6467]" />
+                  <Clock size={12} className="text-[#C81E38]" />
                   <p className="text-[10px] font-bold text-slate-900">{formData.time}</p>
                 </div>
               </div>
               <div>
                 <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest block mb-0.5">Vehicle</span>
                 <div className="flex items-center gap-1.5">
-                  <Car size={12} className="text-[#FF6467]" />
+                  <Car size={12} className="text-[#C81E38]" />
                   <p className="text-[10px] font-bold text-slate-900 uppercase truncate">{formData.vehicleType}</p>
                 </div>
                 <div className="flex items-center gap-1.5 mt-1">
-                  <Phone size={12} className="text-[#FF6467]" />
+                  <Phone size={12} className="text-[#C81E38]" />
                   <p className="text-[10px] font-bold text-slate-900">{formData.phone}</p>
                 </div>
               </div>
@@ -3155,7 +3166,7 @@ const handleWhatsAppConfirm = () => {
           `}>
             <div>
               <span className="text-[8px] font-black text-slate-400  uppercase tracking-widest block mb-0.5">Estimated Distance</span>
-              <span className="text-xs font-black text-[#FF6269]">{formData.distance}</span>
+              <span className="text-xs font-black text-[#C81E38]">{formData.distance}</span>
             </div>
             <div className="text-right">
               <span className="text-[8px] font-black text-slate-400  uppercase tracking-widest block mb-0.5">Estimated Fare</span>
@@ -3190,7 +3201,7 @@ const handleWhatsAppConfirm = () => {
               <button
                 type="submit"
                 disabled={loading}
-                className="flex-1 bg-[#FF7075] hover:bg-[#FF6467] text-white font-bold py-4 rounded-2xl shadow-lg shadow-[#FF7075]/20 uppercase tracking-widest text-xs active:scale-95 transition-all flex items-center justify-center gap-2"
+                className="flex-1 bg-[#C81E38] hover:bg-[#A9182F] text-white font-bold py-4 rounded-2xl shadow-lg shadow-[#C81E38]/20 uppercase tracking-widest text-xs active:scale-95 transition-all flex items-center justify-center gap-2"
               >
                 {loading ? 'Booking...' : (
                   <>

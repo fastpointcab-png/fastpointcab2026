@@ -38,6 +38,7 @@ const request = (id) => ({
   },
 });
 const response = () => ({
+  headers: {}, setHeader(name, value) { this.headers[name] = value; return this; },
   status(code) { this.code = code; return this; },
   json(body) { this.body = body; return this; },
 });

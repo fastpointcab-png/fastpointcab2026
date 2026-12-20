@@ -338,29 +338,29 @@ const TempoTravellerRentalPage: React.FC<{
     <div className="min-h-screen overflow-hidden bg-white pb-10 text-[#0B1733] sm:pb-14 lg:pb-16">
       <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 pt-7 text-sm font-semibold text-slate-500 sm:pt-9">
-          <Link to="/" className="transition-colors hover:text-[#FF5F68]">Home</Link>
+          <Link to="/" className="transition-colors hover:text-[#C81E38]">Home</Link>
           <span aria-hidden="true" className="text-slate-300">›</span>
-          <Link to="/fleet" className="transition-colors hover:text-[#FF5F68]">Fleet</Link>
+          <Link to="/fleet" className="transition-colors hover:text-[#C81E38]">Fleet</Link>
           <span aria-hidden="true" className="text-slate-300">›</span>
-          <span className="text-[#FF5F68]">Tempo Traveller Rental</span>
+          <span className="text-[#C81E38]">Tempo Traveller Rental</span>
         </nav>
 
         <main>
           <section className="grid items-center gap-8 pb-10 pt-10 md:grid-cols-[0.85fr_1.15fr] md:gap-10 md:pb-14 md:pt-14 lg:grid-cols-2 lg:gap-8 lg:pb-16 lg:pt-16">
             <div className="max-w-xl lg:order-2">
-              <p className="mb-3 text-xs font-extrabold uppercase tracking-[0.18em] text-[#FF5F68]">Premium Group Travel</p>
+              <p className="mb-3 text-xs font-extrabold uppercase tracking-[0.18em] text-[#C81E38]">Premium Group Travel</p>
               <h1 className="text-5xl font-extrabold leading-[0.95] tracking-[-0.055em] sm:text-6xl lg:text-[76px]">
-                Tempo Traveller <span className="text-[#FF5F68]">Rental</span>
+                Tempo Traveller <span className="text-[#C81E38]">Rental</span>
               </h1>
               <p className="mt-6 max-w-md text-lg font-semibold leading-8 text-slate-600 sm:text-xl">
                 Spacious and comfortable group travel for every journey.
               </p>
-              <div className="mt-6 h-1.5 w-14 rounded-full bg-[#FF5F68]" />
+              <div className="mt-6 h-1.5 w-14 rounded-full bg-[#C81E38]" />
 
               <div className="mt-8 grid max-w-lg grid-cols-3 gap-3 sm:gap-4">
                 {features.map(({ value, label, icon: Icon }) => (
-                  <div key={label} className="flex min-h-[112px] flex-col items-center justify-center rounded-2xl border border-[#FFE1E4] bg-[#FFF8F8] px-2 py-4 text-center">
-                    <Icon size={27} strokeWidth={2.2} className="mb-3 text-[#FF5F68]" aria-hidden="true" />
+                  <div key={label} className="flex min-h-[112px] flex-col items-center justify-center rounded-2xl border border-[#F2BBC5] bg-[#FDF3F5] px-2 py-4 text-center">
+                    <Icon size={27} strokeWidth={2.2} className="mb-3 text-[#C81E38]" aria-hidden="true" />
                     <p className="text-base font-extrabold leading-tight sm:text-lg">{value}</p>
                     <p className="mt-1 text-xs font-semibold text-slate-600 sm:text-sm">{label}</p>
                   </div>
@@ -383,13 +383,13 @@ const TempoTravellerRentalPage: React.FC<{
           </section>
 
           <section className="grid gap-6 lg:grid-cols-[1.05fr_1.95fr] lg:items-center lg:gap-10" aria-labelledby="tempo-rental-information">
-            <div className="rounded-2xl border border-[#FFE1E4] bg-[#FFF8F8] p-6 sm:p-8">
+            <div className="rounded-2xl border border-[#F2BBC5] bg-[#FDF3F5] p-6 sm:p-8">
               <h2 id="tempo-rental-information" className="text-2xl font-extrabold sm:text-3xl">Rental Information</h2>
               <p className="mt-4 text-3xl font-extrabold text-[#159447] sm:text-4xl">Contact for Pricing</p>
               <p className="mt-3 text-sm font-medium leading-6 text-slate-600">{copy.planning}</p>
-              <div className="mt-5 space-y-3 border-t border-[#F5D7DA] pt-5 text-sm font-semibold text-slate-700">
+              <div className="mt-5 space-y-3 border-t border-[#F2BBC5] pt-5 text-sm font-semibold text-slate-700">
                 {['Group-friendly seating', 'Driver included', 'Clean & well-maintained'].map((item) => (
-                  <p key={item} className="flex items-center gap-3"><Check size={18} className="shrink-0 rounded-full bg-[#FF5F68] p-0.5 text-white" aria-hidden="true" />{item}</p>
+                  <p key={item} className="flex items-center gap-3"><Check size={18} className="shrink-0 rounded-full bg-[#C81E38] p-0.5 text-white" aria-hidden="true" />{item}</p>
                 ))}
               </div>
             </div>
@@ -397,7 +397,7 @@ const TempoTravellerRentalPage: React.FC<{
             <div className="grid grid-cols-2 gap-y-7 sm:grid-cols-4 sm:gap-0">
               {categories.map(({ label, icon: Icon }, index) => (
                 <div key={label} className={`flex flex-col items-center justify-center px-3 text-center ${index > 0 ? 'sm:border-l sm:border-slate-200' : ''}`}>
-                  <Icon size={38} strokeWidth={1.8} className="text-[#FF5F68]" aria-hidden="true" />
+                  <Icon size={38} strokeWidth={1.8} className="text-[#C81E38]" aria-hidden="true" />
                   <span className="mt-3 text-sm font-extrabold sm:text-base">{label}</span>
                 </div>
               ))}
@@ -419,7 +419,7 @@ const TempoTravellerRentalPage: React.FC<{
           <section className="border-t border-slate-200 py-10 md:py-14" aria-labelledby="tempo-related-pages">
             <h2 id="tempo-related-pages" className="text-2xl font-extrabold tracking-tight text-[#0B1733] md:text-3xl">Related FastPointCab pages</h2>
             <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {relatedLinks.map((link) => <li key={link.path}><Link to={link.path} className="block rounded-lg border border-slate-200 px-4 py-3 text-sm font-bold text-[#0B1733] transition-colors hover:border-[#FF5F68] hover:text-[#FF5F68]">{link.label}</Link></li>)}
+              {relatedLinks.map((link) => <li key={link.path}><Link to={link.path} className="block rounded-lg border border-slate-200 px-4 py-3 text-sm font-bold text-[#0B1733] transition-colors hover:border-[#C81E38] hover:text-[#C81E38]">{link.label}</Link></li>)}
             </ul>
           </section>
         </main>
@@ -451,18 +451,18 @@ export const SeoLandingPage: React.FC = () => {
     <div className="min-h-screen bg-white pb-14 sm:pb-16 lg:pb-20">
       <div className="container mx-auto max-w-7xl px-4 sm:px-5 md:px-6 lg:px-8">
         <nav aria-label="Breadcrumb" className="pt-6 text-xs font-semibold text-slate-500 md:pt-8">
-          <Link to="/" className="transition-colors hover:text-[#FF5F68]">Home</Link>
+          <Link to="/" className="transition-colors hover:text-[#C81E38]">Home</Link>
           <span className="mx-2" aria-hidden="true">/</span>
           <span className="text-[#0B1733]">{displayHeading}</span>
         </nav>
         <header className="max-w-4xl pb-10 pt-10 md:pb-14 md:pt-16">
-          <p className="mb-3 text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#FF5F68]">
+          <p className="mb-3 text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#C81E38]">
             {language === 'ta' ? `${displayArea} பயணத் திட்டம்` : page.category === 'area' ? `${area} travel planning` : 'Coimbatore taxi booking'}
           </p>
           <h1 className="text-4xl font-extrabold leading-tight tracking-[-0.035em] text-[#0B1733] md:text-6xl">{displayHeading}</h1>
           <p className="mt-5 max-w-2xl text-base font-medium leading-7 text-slate-600 md:text-lg">{copy.overview}</p>
           <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-            <Link to="/" state={{ scrollToBook: true }} className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#FF5F68] px-6 py-3.5 text-[11px] font-extrabold uppercase tracking-[0.12em] text-white transition-colors hover:bg-[#F04F59]">
+            <Link to="/" state={{ scrollToBook: true }} className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#C81E38] px-6 py-3.5 text-[11px] font-extrabold uppercase tracking-[0.12em] text-white transition-colors hover:bg-[#A9182F]">
               Start a Booking <ArrowRight size={16} />
             </Link>
             <a href="tel:+919488834020" className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 px-6 py-3.5 text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#0B1733] transition-colors hover:bg-slate-50">
@@ -474,21 +474,21 @@ export const SeoLandingPage: React.FC = () => {
         <section className="border-y border-slate-200 py-10 md:py-14" aria-labelledby="booking-details">
           <div className="grid gap-8 md:grid-cols-2 md:gap-12">
             <div>
-              <p className="mb-3 text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#FF5F68]">Plan your trip</p>
+              <p className="mb-3 text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#C81E38]">Plan your trip</p>
               <h2 id="booking-details" className="text-2xl font-extrabold tracking-tight text-[#0B1733] md:text-3xl">{language === 'ta' ? `${displayArea} டாக்ஸி பதிவுக்கான பயனுள்ள விவரங்கள்` : `Useful details for ${area} taxi booking`}</h2>
               <p className="mt-4 text-sm font-medium leading-7 text-slate-600">{copy.planning}</p>
             </div>
             <ul className="space-y-4 text-sm font-medium leading-6 text-slate-600">
-              <li className="flex items-start gap-3"><Check className="mt-1 shrink-0 text-[#FF5F68]" size={16} />Enter pickup and destination details accurately.</li>
-              <li className="flex items-start gap-3"><Check className="mt-1 shrink-0 text-[#FF5F68]" size={16} />Choose the trip type and vehicle options shown in the booking flow.</li>
-              <li className="flex items-start gap-3"><Check className="mt-1 shrink-0 text-[#FF5F68]" size={16} />Use the trip summary and confirmation steps before submitting.</li>
+              <li className="flex items-start gap-3"><Check className="mt-1 shrink-0 text-[#C81E38]" size={16} />Enter pickup and destination details accurately.</li>
+              <li className="flex items-start gap-3"><Check className="mt-1 shrink-0 text-[#C81E38]" size={16} />Choose the trip type and vehicle options shown in the booking flow.</li>
+              <li className="flex items-start gap-3"><Check className="mt-1 shrink-0 text-[#C81E38]" size={16} />Use the trip summary and confirmation steps before submitting.</li>
             </ul>
           </div>
         </section>
 
         <section className="py-10 md:py-14" aria-labelledby="service-area">
           <div className="flex items-start gap-3">
-            <MapPin className="mt-1 shrink-0 text-[#FF5F68]" size={20} />
+            <MapPin className="mt-1 shrink-0 text-[#C81E38]" size={20} />
             <div>
               <h2 id="service-area" className="text-2xl font-extrabold tracking-tight text-[#0B1733] md:text-3xl">{sectionCopy.heading}</h2>
               <p className="mt-3 max-w-3xl text-sm font-medium leading-7 text-slate-600">{sectionCopy.description}</p>
@@ -500,7 +500,7 @@ export const SeoLandingPage: React.FC = () => {
         <section className="border-t border-slate-200 py-10 md:py-14" aria-labelledby="related-pages">
           <h2 id="related-pages" className="text-2xl font-extrabold tracking-tight text-[#0B1733] md:text-3xl">Related FastPointCab pages</h2>
           <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {relatedLinks.map((link) => <li key={link.path}><Link to={link.path} className="block rounded-lg border border-slate-200 px-4 py-3 text-sm font-bold text-[#0B1733] transition-colors hover:border-[#FF5F68] hover:text-[#FF5F68]">{link.label}</Link></li>)}
+            {relatedLinks.map((link) => <li key={link.path}><Link to={link.path} className="block rounded-lg border border-slate-200 px-4 py-3 text-sm font-bold text-[#0B1733] transition-colors hover:border-[#C81E38] hover:text-[#C81E38]">{link.label}</Link></li>)}
           </ul>
         </section>
 

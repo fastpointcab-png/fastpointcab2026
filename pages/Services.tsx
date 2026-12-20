@@ -35,18 +35,18 @@ export const Services: React.FC = () => {
       <div className="container mx-auto max-w-[1200px] px-4 sm:px-5 md:px-6">
         <header className="grid px-1 pb-8 pt-8 text-left sm:px-0 md:grid-cols-2 md:items-center md:gap-8 md:pb-10 md:pt-10 lg:gap-12 lg:pb-12 lg:pt-14">
           <div>
-            <p className="mb-3 text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#FF5F68] sm:text-xs">Our Services</p>
+            <p className="mb-3 text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#C81E38] sm:text-xs">Our Services</p>
             <h1 className="text-[29px] font-extrabold leading-[1.15] tracking-[-0.03em] text-[#0B1733]  md:text-[34px] lg:text-[44px]">Reliable Cab Services in Coimbatore</h1>
-            <div className="mt-4 h-1 w-14 rounded-full bg-[#FF5F68]"></div>
+            <div className="mt-4 h-1 w-14 rounded-full bg-[#C81E38]"></div>
           </div>
 
           <p className="mt-6 text-sm font-medium leading-[1.6] text-slate-600  md:mt-0 md:text-[15px] lg:text-base lg:leading-[1.7]">
-            Safe and reliable <Link to="/taxi-service-in-coimbatore" className="underline decoration-[#FF5F68]/50 underline-offset-4">cab services in Coimbatore</Link>, offering city rides, airport transfers, and outstation trips with online booking.
+            Safe and reliable <Link to="/taxi-service-in-coimbatore" className="underline decoration-[#C81E38]/50 underline-offset-4">cab services in Coimbatore</Link>, offering city rides, airport transfers, and outstation trips with online booking.
           </p>
           <nav aria-label="Popular taxi services" className="mt-5 flex flex-wrap gap-x-4 gap-y-2 text-xs font-bold text-[#0B1733] md:col-span-2">
-            <Link to="/airport-taxi-coimbatore" className="underline decoration-[#FF5F68]/50 underline-offset-4">Airport taxi</Link>
-            <Link to="/outstation-taxi-coimbatore" className="underline decoration-[#FF5F68]/50 underline-offset-4">Outstation taxi</Link>
-            <Link to="/hourly-taxi-rental-coimbatore" className="underline decoration-[#FF5F68]/50 underline-offset-4">Hourly taxi rental</Link>
+            <Link to="/airport-taxi-coimbatore" className="underline decoration-[#C81E38]/50 underline-offset-4">Airport taxi</Link>
+            <Link to="/outstation-taxi-coimbatore" className="underline decoration-[#C81E38]/50 underline-offset-4">Outstation taxi</Link>
+            <Link to="/hourly-taxi-rental-coimbatore" className="underline decoration-[#C81E38]/50 underline-offset-4">Hourly taxi rental</Link>
           </nav>
         </header>
 
@@ -71,7 +71,7 @@ export const Services: React.FC = () => {
               </div>
 
               <div className={`flex flex-col justify-center pt-5 text-left md:pt-0 ${index % 2 === 0 ? 'md:order-2' : 'md:order-1'}`}>
-                <div className="mb-4 text-xs font-extrabold tracking-[0.16em] text-[#FF5F68]">
+                <div className="mb-4 text-xs font-extrabold tracking-[0.16em] text-[#C81E38]">
                   {String(index + 1).padStart(2, '0')}
                 </div>
 
@@ -83,7 +83,7 @@ export const Services: React.FC = () => {
                 <ul className="mt-6 space-y-3">
                   {service.features.map((feature, idx) => (
                     <li key={idx} className="flex items-start gap-3 text-sm font-medium leading-6 text-slate-700 ">
-                      <Check className="mt-1 shrink-0 text-[#FF5F68]" size={15} strokeWidth={3} aria-hidden="true" />
+                      <Check className="mt-1 shrink-0 text-[#C81E38]" size={15} strokeWidth={3} aria-hidden="true" />
                       <span>{feature}</span>
                     </li>
                   ))}
@@ -92,7 +92,7 @@ export const Services: React.FC = () => {
                 <Link
                   to="/"
                   state={{ scrollToBook: true }}
-                  className="mt-7 inline-flex w-full items-center justify-center rounded-lg bg-[#FF5F68] px-6 py-3.5 text-[11px] font-extrabold uppercase tracking-[0.12em] text-white transition-colors hover:bg-[#F04F59] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF5F68] focus-visible:ring-offset-4 md:w-fit"
+                  className="mt-7 inline-flex w-full items-center justify-center rounded-lg bg-[#C81E38] px-6 py-3.5 text-[11px] font-extrabold uppercase tracking-[0.12em] text-white transition-colors hover:bg-[#A9182F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C81E38] focus-visible:ring-offset-4 md:w-fit"
                 >
                   Book This Service
                 </Link>
@@ -106,7 +106,7 @@ export const Services: React.FC = () => {
           <Link
             to="/"
             state={{ scrollToBook: true }}
-            className="mt-6 inline-flex rounded-lg bg-[#FF5F68] px-10 py-4 text-xs font-extrabold uppercase tracking-widest text-white transition-colors hover:bg-[#F04F59] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF5F68] focus-visible:ring-offset-4"
+            className="mt-6 inline-flex rounded-lg bg-[#C81E38] px-10 py-4 text-xs font-extrabold uppercase tracking-widest text-white transition-colors hover:bg-[#A9182F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C81E38] focus-visible:ring-offset-4"
           >
             Book Now
           </Link>

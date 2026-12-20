@@ -15,9 +15,9 @@ export const Contact: React.FC = () => {
     <div className="bg-white pb-0 pt-10  sm:pt-12 md:min-h-screen md:py-12 lg:py-16">
       <div className="container mx-auto max-w-[1200px] px-5 md:px-6">
         <header className="mb-10 max-w-3xl text-left sm:mb-12">
-          <p className="mb-3 text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#FF5F68] sm:text-xs">Contact Us</p>
+          <p className="mb-3 text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#C81E38] sm:text-xs">Contact Us</p>
           <h1 className="text-3xl font-extrabold tracking-[-0.03em] text-[#0B1733]  sm:text-4xl lg:text-5xl">Get in Touch</h1>
-          <div className="my-4 h-1 w-14 rounded-full bg-[#FF5F68]"></div>
+          <div className="my-4 h-1 w-14 rounded-full bg-[#C81E38]"></div>
           <p className="text-sm font-medium leading-7 text-slate-600  sm:text-base">
             Fast pointCab for 24/7 safe and reliable taxi services in Coimbatore, Tamil Nadu.
           </p>
@@ -28,23 +28,23 @@ export const Contact: React.FC = () => {
             <h2 className="mb-6 text-2xl font-extrabold text-[#0B1733] ">Customer Support</h2>
             <div className="border-t border-slate-200 ">
               <a href="tel:+919488834020" className="group flex items-start gap-4 border-b border-slate-200 py-5 ">
-                <Phone size={18} className="mt-1 shrink-0 text-[#FF5F68]" aria-hidden="true" />
+                <Phone size={18} className="mt-1 shrink-0 text-[#C81E38]" aria-hidden="true" />
                 <div>
                   <p className="font-bold text-[#0B1733] ">Phone</p>
-                  <p className="mt-1 text-sm font-medium text-slate-600 transition-colors group-hover:text-[#FF5F68] ">+91 94888 34020</p>
+                  <p className="mt-1 text-sm font-medium text-slate-600 transition-colors group-hover:text-[#C81E38] ">+91 94888 34020</p>
                 </div>
               </a>
 
               <a href="mailto:fastpointcab@gmail.com" className="group flex items-start gap-4 border-b border-slate-200 py-5 ">
-                <Mail size={18} className="mt-1 shrink-0 text-[#FF5F68]" aria-hidden="true" />
+                <Mail size={18} className="mt-1 shrink-0 text-[#C81E38]" aria-hidden="true" />
                 <div>
                   <p className="font-bold text-[#0B1733] ">Email</p>
-                  <p className="mt-1 break-all text-sm font-medium text-slate-600 transition-colors group-hover:text-[#FF5F68] ">fastpointcab@gmail.com</p>
+                  <p className="mt-1 break-all text-sm font-medium text-slate-600 transition-colors group-hover:text-[#C81E38] ">fastpointcab@gmail.com</p>
                 </div>
               </a>
 
               <div className="flex items-start gap-4 border-b border-slate-200 py-5 ">
-                <MapPin size={18} className="mt-1 shrink-0 text-[#FF5F68]" aria-hidden="true" />
+                <MapPin size={18} className="mt-1 shrink-0 text-[#C81E38]" aria-hidden="true" />
                 <div>
                   <p className="font-bold text-[#0B1733] ">Address</p>
                   <p className="mt-1 text-sm font-medium leading-6 text-slate-600 ">
@@ -97,7 +97,7 @@ export const Contact: React.FC = () => {
         <section className="mt-8 border-b border-slate-200  sm:mt-10">
           <button
             onClick={() => setShowTerms(!showTerms)}
-            className="flex w-full items-center justify-between py-5 text-left text-base font-bold text-[#0B1733] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF5F68]  sm:text-lg"
+            className="flex w-full items-center justify-between py-5 text-left text-base font-bold text-[#0B1733] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C81E38]  sm:text-lg"
             aria-expanded={showTerms}
           >
             <span>Terms and Conditions</span>

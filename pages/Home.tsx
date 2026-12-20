@@ -85,12 +85,12 @@ export const Home: React.FC<{ onBookingMapChange?: (active: boolean) => void }> 
 
   const TestimonialCard: React.FC<{ t: any }> = ({ t }) => (
     <article className="flex h-full min-h-[270px] w-full flex-col rounded-[20px] border border-slate-200 bg-white p-6 shadow-[0_12px_32px_rgba(15,23,42,0.06)]   sm:p-7">
-      <div className="mb-5 flex gap-1 text-[#FF5F68]" aria-label={`${t.rating} out of 5 stars`}>
+      <div className="mb-5 flex gap-1 text-[#C81E38]" aria-label={`${t.rating} out of 5 stars`}>
         {[...Array(t.rating)].map((_, i) => <Star key={i} size={15} fill="currentColor" strokeWidth={1.8} aria-hidden="true" />)}
       </div>
       <p translate="no" className="mb-7 flex-1 text-sm font-medium leading-7 text-slate-700 ">"{t.comment}"</p>
       <div className="flex items-center gap-3 border-t border-slate-100 pt-5 ">
-        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#FF5F68] text-xs font-extrabold text-white">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[#C81E38] text-xs font-extrabold text-white">
           {t.name.charAt(0)}
         </div>
         <div>
@@ -141,7 +141,7 @@ export const Home: React.FC<{ onBookingMapChange?: (active: boolean) => void }> 
   <p className="text-base sm:text-lg md:text-xl 
                 text-slate-500  
                 max-w-md md:max-w-lg leading-relaxed font-medium">
-    <Link to="/taxi-service-in-coimbatore" className="underline decoration-[#FF5F68]/50 underline-offset-4">Reliable cab service in Coimbatore</Link>. Safe, clean, and always on time.
+    <Link to="/taxi-service-in-coimbatore" className="underline decoration-[#C81E38]/50 underline-offset-4">Reliable cab service in Coimbatore</Link>. Safe, clean, and always on time.
   </p>
 </div>
 
@@ -181,15 +181,15 @@ export const Home: React.FC<{ onBookingMapChange?: (active: boolean) => void }> 
       {/* App-Style Quote / Trust Highlights */}
       <section className="select-none bg-white pt-12 pb-0 sm:pt-[80px] sm:pb-0 md:pt-14 md:pb-0 lg:pt-16">
         <div className="container mx-auto max-w-7xl px-4 text-center sm:px-6">
-          <div className="mx-auto mb-5 h-1 w-14 rounded-full bg-[#FF5F68]"></div>
+          <div className="mx-auto mb-5 h-1 w-14 rounded-full bg-[#C81E38]"></div>
 
           <h2 className={`mx-auto max-w-5xl text-2xl font-extrabold leading-tight tracking-[-0.025em] text-[#0B1733] sm:text-3xl md:text-4xl lg:text-5xl ${language === 'ta' ? 'max-sm:text-[clamp(18px,5.55vw,22px)] max-sm:leading-[30px]' : ''}`}>
-            {language === 'ta' ? <span translate="no">உள்ளூரா? வெளியூரா?<br /><span className="text-[#FF5F68]">எந்நேரமும் பயணிக்கலாம்!</span></span> : <>Local ride ah? Outstation ah? <span className="text-[#FF5F68]">Travel Anytime!</span></>}
+            {language === 'ta' ? <span translate="no">உள்ளூரா? வெளியூரா?<br /><span className="text-[#C81E38]">எந்நேரமும் பயணிக்கலாம்!</span></span> : <>Local ride ah? Outstation ah? <span className="text-[#C81E38]">Travel Anytime!</span></>}
           </h2>
 
           <div className="mx-auto mt-7 hidden w-full max-w-2xl grid-cols-1 gap-3 sm:grid sm:grid-cols-2 sm:gap-4">
             <div className="flex min-h-[92px] items-center gap-3 rounded-2xl border border-slate-100 bg-slate-50 px-5 py-4 text-left">
-              <Star className="shrink-0 text-[#FF5F68]" size={24} fill="currentColor" strokeWidth={1.8} aria-hidden="true" />
+              <Star className="shrink-0 text-[#C81E38]" size={24} fill="currentColor" strokeWidth={1.8} aria-hidden="true" />
               <div>
                 <p className="text-lg font-extrabold leading-tight text-[#0B1733] sm:text-xl">4.9/5</p>
                 <p className="mt-1 text-xs font-bold text-slate-500 sm:text-sm">Customer Rating</p>
@@ -197,7 +197,7 @@ export const Home: React.FC<{ onBookingMapChange?: (active: boolean) => void }> 
             </div>
 
             <div className="flex min-h-[92px] items-center gap-3 rounded-2xl border border-slate-100 bg-slate-50 px-5 py-4 text-left">
-              <Users className="shrink-0 text-[#FF5F68]" size={24} strokeWidth={2.2} aria-hidden="true" />
+              <Users className="shrink-0 text-[#C81E38]" size={24} strokeWidth={2.2} aria-hidden="true" />
               <div>
                 <p className="text-lg font-extrabold leading-tight text-[#0B1733] sm:text-xl">10,000+</p>
                 <p className="mt-1 text-xs font-bold text-slate-500 sm:text-sm">Happy Rides Completed</p>
@@ -212,13 +212,13 @@ export const Home: React.FC<{ onBookingMapChange?: (active: boolean) => void }> 
         <div className="container mx-auto max-w-[1536px] px-4 sm:px-6 lg:px-8">
           <div className="mb-10 text-center sm:mb-12 lg:mb-16">
             <h2 className="text-3xl font-extrabold uppercase tracking-tight text-[#0B1833] md:text-5xl">Our Services</h2>
-            <div className="mx-auto mt-4 h-1 w-14 rounded-full bg-[#FF5F68]"></div>
+            <div className="mx-auto mt-4 h-1 w-14 rounded-full bg-[#C81E38]"></div>
           </div>
 
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6 lg:grid-cols-4 lg:gap-5 xl:gap-6">
             {SERVICES_DATA.map((service, index) => {
               const accents = [
-                { shape: '#FFE1E6', shapeSoft: '#FFF1F3', dot: '#FF8D96', border: '#FFE3E7' },
+                { shape: '#F2BBC5', shapeSoft: '#FDF3F5', dot: '#C81E38', border: '#F2BBC5' },
                 { shape: '#DDF2FF', shapeSoft: '#F0F9FF', dot: '#60BDF5', border: '#DBF0FC' },
                 { shape: '#FFECCF', shapeSoft: '#FFF7E9', dot: '#FFB65D', border: '#FCE9CB' },
                 { shape: '#F0E2FF', shapeSoft: '#FAF3FF', dot: '#C77BF2', border: '#EEDFFF' },
@@ -233,11 +233,11 @@ export const Home: React.FC<{ onBookingMapChange?: (active: boolean) => void }> 
                 >
                   <div
                     className="pointer-events-none absolute -right-12 -top-20 -z-10 h-64 w-72 rounded-[48%_0_45%_55%] opacity-90 transition-transform duration-500 ease-out group-hover:scale-105"
-                    style={{ background: `linear-gradient(145deg, ${accent.shapeSoft} 20%, ${accent.shape} 100%)` }}
+                    style={{ background: index === 0 ? '#FDF3F5' : `linear-gradient(145deg, ${accent.shapeSoft} 20%, ${accent.shape} 100%)` }}
                   ></div>
                   <div
                     className="pointer-events-none absolute -bottom-24 -right-16 -z-10 h-48 w-48 rounded-full opacity-70 transition-transform duration-500 ease-out group-hover:scale-110"
-                    style={{ background: `linear-gradient(145deg, ${accent.shapeSoft}, ${accent.shape})` }}
+                    style={{ background: index === 0 ? '#FDF3F5' : `linear-gradient(145deg, ${accent.shapeSoft}, ${accent.shape})` }}
                   ></div>
                   <div
                     aria-hidden="true"
@@ -245,14 +245,14 @@ export const Home: React.FC<{ onBookingMapChange?: (active: boolean) => void }> 
                     style={{ backgroundImage: `radial-gradient(${accent.dot} 1.6px, transparent 1.8px)`, backgroundSize: '10px 10px' }}
                   ></div>
 
-                  <div className="mb-6 flex h-16 w-16 shrink-0 items-center justify-center rounded-[20px] bg-[#FFF0F2] text-[#FF5F68] shadow-[inset_0_0_0_1px_rgba(255,95,104,0.04)] sm:h-[68px] sm:w-[68px]">
+                  <div className="mb-6 flex h-16 w-16 shrink-0 items-center justify-center rounded-[20px] bg-[#FDF3F5] text-[#C81E38] shadow-[inset_0_0_0_1px_rgba(200,30,56,0.04)] sm:h-[68px] sm:w-[68px]">
                     <MapPin size={31} strokeWidth={2.4} aria-hidden="true" />
                   </div>
 
                   <h3 className="relative text-xl font-extrabold leading-tight tracking-[-0.02em] text-[#0B1833] xl:text-[22px]">
                     {service.title}
                   </h3>
-                  <div className="mb-5 mt-4 h-1 w-10 rounded-full bg-[#FF5F68]"></div>
+                  <div className="mb-5 mt-4 h-1 w-10 rounded-full bg-[#C81E38]"></div>
 
                   <p className="mb-7 flex-1 text-sm font-medium leading-6 text-[#71809B] xl:text-[15px]">
                     {service.description}
@@ -260,10 +260,10 @@ export const Home: React.FC<{ onBookingMapChange?: (active: boolean) => void }> 
 
                   <Link
                     to="/services"
-                    className="inline-flex w-fit items-center gap-4 text-[11px] font-extrabold uppercase tracking-[0.13em] text-[#0B1833] outline-none transition-colors duration-300 hover:text-[#FF5F68] focus-visible:ring-2 focus-visible:ring-[#FF5F68] focus-visible:ring-offset-4"
+                    className="inline-flex w-fit items-center gap-4 text-[11px] font-extrabold uppercase tracking-[0.13em] text-[#0B1833] outline-none transition-colors duration-300 hover:text-[#C81E38] focus-visible:ring-2 focus-visible:ring-[#C81E38] focus-visible:ring-offset-4"
                   >
                     Details
-                    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#FF5F68] text-white shadow-[0_8px_18px_rgba(255,95,104,0.28)] transition-transform duration-300 group-hover:translate-x-1">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#C81E38] text-white shadow-[0_8px_18px_rgba(200,30,56,0.28)] transition-transform duration-300 group-hover:translate-x-1">
                       <ArrowRight size={18} strokeWidth={2.4} aria-hidden="true" />
                     </span>
                   </Link>
@@ -281,7 +281,7 @@ export const Home: React.FC<{ onBookingMapChange?: (active: boolean) => void }> 
       >
         <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mb-10 text-center sm:mb-12">
-            <div className="mx-auto mb-4 h-1 w-14 rounded-full bg-[#FF5F68]"></div>
+            <div className="mx-auto mb-4 h-1 w-14 rounded-full bg-[#C81E38]"></div>
             <h2 className="text-3xl font-extrabold uppercase tracking-tight text-[#0B1733]  md:text-5xl">Feedback</h2>
             <p className="mt-4 text-[10px] font-bold uppercase tracking-widest text-slate-500 ">A Trusted Taxi Network in Kovai</p>
           </div>
@@ -311,7 +311,7 @@ export const Home: React.FC<{ onBookingMapChange?: (active: boolean) => void }> 
               setFeedbackPaused(false);
             }}
           >
-            <div className="-mx-2 overflow-hidden touch-pan-y sm:-mx-3">
+            <div className="-mx-2 min-h-[270px] overflow-hidden touch-pan-y sm:-mx-3">
               <div
                 className={`flex items-stretch ${feedbackTransitioning && !reducedMotion ? 'transition-transform duration-500 ease-in-out' : 'transition-none'}`}
                 style={{ transform: `translateX(-${feedbackIndex * (100 / visibleReviews)}%)` }}
@@ -325,7 +325,7 @@ export const Home: React.FC<{ onBookingMapChange?: (active: boolean) => void }> 
                   }
                 }}
               >
-                {feedbackItems.map((testimonial, index) => (
+                {feedbackInView && feedbackItems.map((testimonial, index) => (
                   <div
                     key={`${testimonial.id}-${index}`}
                     className="h-auto shrink-0 px-2 sm:px-3"
@@ -342,7 +342,7 @@ export const Home: React.FC<{ onBookingMapChange?: (active: boolean) => void }> 
                 type="button"
                 onClick={previousFeedback}
                 aria-label="Previous review"
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-[#0B1733] transition-colors hover:border-[#FF5F68] hover:text-[#FF5F68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF5F68]   "
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-[#0B1733] transition-colors hover:border-[#C81E38] hover:text-[#C81E38] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C81E38]   "
               >
                 <ArrowRight size={17} className="rotate-180" aria-hidden="true" />
               </button>
@@ -351,7 +351,7 @@ export const Home: React.FC<{ onBookingMapChange?: (active: boolean) => void }> 
                 {[0, 1, 2, 3, 4].map((dot) => (
                   <span
                     key={dot}
-                    className={`h-1.5 rounded-full transition-all duration-300 ${feedbackPosition % 5 === dot ? 'w-6 bg-[#FF5F68]' : 'w-1.5 bg-slate-300 '}`}
+                    className={`h-1.5 rounded-full transition-all duration-300 ${feedbackPosition % 5 === dot ? 'w-6 bg-[#C81E38]' : 'w-1.5 bg-slate-300 '}`}
                   ></span>
                 ))}
               </div>
@@ -360,7 +360,7 @@ export const Home: React.FC<{ onBookingMapChange?: (active: boolean) => void }> 
                 type="button"
                 onClick={nextFeedback}
                 aria-label="Next review"
-                className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-[#0B1733] transition-colors hover:border-[#FF5F68] hover:text-[#FF5F68] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF5F68]   "
+                className="flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-[#0B1733] transition-colors hover:border-[#C81E38] hover:text-[#C81E38] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C81E38]   "
               >
                 <ArrowRight size={17} aria-hidden="true" />
               </button>
@@ -370,7 +370,7 @@ export const Home: React.FC<{ onBookingMapChange?: (active: boolean) => void }> 
           <div className="mt-10 text-center sm:mt-12">
             <button
               onClick={scrollHomepageToTop}
-              className="rounded-lg bg-[#FF5F68] px-10 py-4 text-xs font-extrabold uppercase tracking-widest text-white shadow-[0_8px_22px_rgba(255,95,104,0.24)] transition-colors hover:bg-[#F04F59] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF5F68] focus-visible:ring-offset-4 active:bg-[#E84852]"
+              className="rounded-lg bg-[#C81E38] px-10 py-4 text-xs font-extrabold uppercase tracking-widest text-white shadow-[0_8px_22px_rgba(200,30,56,0.24)] transition-colors hover:bg-[#A9182F] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C81E38] focus-visible:ring-offset-4 active:bg-[#A9182F]"
             >
               Book Now
             </button>

@@ -17,9 +17,10 @@ const fingerprintForSession = () => {
 };
 
 export type DeviceAccessResult = 'allowed' | 'blocked' | 'unavailable';
+let deviceAccessRequest: Promise<DeviceAccessResult> | null = null;
 
 /** Establishes the signed first-party credentials required by booking APIs. */
-export const ensureDeviceAccess = async (): Promise<DeviceAccessResult> => {
+const requestDeviceAccess = async (): Promise<DeviceAccessResult> => {
   if (import.meta.env.DEV) return 'allowed';
   try {
     const fingerprint = await fingerprintForSession();
@@ -36,6 +37,13 @@ export const ensureDeviceAccess = async (): Promise<DeviceAccessResult> => {
   } catch {
     return 'unavailable';
   }
+};
+
+export const ensureDeviceAccess = (): Promise<DeviceAccessResult> => {
+  if (!deviceAccessRequest) {
+    deviceAccessRequest = requestDeviceAccess().finally(() => { deviceAccessRequest = null; });
+  }
+  return deviceAccessRequest;
 };
 
 const AccessBlocked: React.FC = () => {

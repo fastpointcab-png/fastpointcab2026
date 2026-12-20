@@ -21,29 +21,29 @@ export const UrbaniaRental: React.FC = () => (
   <div className="min-h-screen overflow-hidden bg-white pb-10 text-[#0B1733] sm:pb-14 lg:pb-16">
     <div className="container mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
       <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 pt-7 text-sm font-semibold text-slate-500 sm:pt-9">
-        <Link to="/" className="transition-colors hover:text-[#FF5F68]">Home</Link>
+        <Link to="/" className="transition-colors hover:text-[#C81E38]">Home</Link>
         <span aria-hidden="true" className="text-slate-300">›</span>
-        <Link to="/fleet" className="transition-colors hover:text-[#FF5F68]">Fleet</Link>
+        <Link to="/fleet" className="transition-colors hover:text-[#C81E38]">Fleet</Link>
         <span aria-hidden="true" className="text-slate-300">›</span>
-        <span className="text-[#FF5F68]">Urbania Rental</span>
+        <span className="text-[#C81E38]">Urbania Rental</span>
       </nav>
 
       <main>
         <section className="grid items-center gap-8 pb-10 pt-10 md:grid-cols-[0.85fr_1.15fr] md:gap-10 md:pb-14 md:pt-14 lg:grid-cols-[0.78fr_1.22fr] lg:gap-8 lg:pb-16 lg:pt-16">
           <div className="max-w-xl">
-            <p className="mb-3 text-xs font-extrabold uppercase tracking-[0.18em] text-[#FF5F68]">Premium Group Travel</p>
+            <p className="mb-3 text-xs font-extrabold uppercase tracking-[0.18em] text-[#C81E38]">Premium Group Travel</p>
             <h1 className="text-5xl font-extrabold leading-[0.95] tracking-[-0.055em] sm:text-6xl lg:text-[76px]">
-              Urbania <span className="text-[#FF5F68]">Rental</span>
+              Urbania <span className="text-[#C81E38]">Rental</span>
             </h1>
             <p className="mt-6 max-w-md text-lg font-semibold leading-8 text-slate-600 sm:text-xl">
               Spacious, comfortable and premium travel for group journeys.
             </p>
-            <div className="mt-6 h-1.5 w-14 rounded-full bg-[#FF5F68]" />
+            <div className="mt-6 h-1.5 w-14 rounded-full bg-[#C81E38]" />
 
             <div className="mt-8 grid max-w-lg grid-cols-3 gap-3 sm:gap-4">
               {features.map(({ value, label, icon: Icon }) => (
-                <div key={label} className="flex min-h-[112px] flex-col items-center justify-center rounded-2xl border border-[#FFE1E4] bg-[#FFF8F8] px-2 py-4 text-center">
-                  <Icon size={27} strokeWidth={2.2} className="mb-3 text-[#FF5F68]" aria-hidden="true" />
+                <div key={label} className="flex min-h-[112px] flex-col items-center justify-center rounded-2xl border border-[#F2BBC5] bg-[#FDF3F5] px-2 py-4 text-center">
+                  <Icon size={27} strokeWidth={2.2} className="mb-3 text-[#C81E38]" aria-hidden="true" />
                   <p className="text-base font-extrabold leading-tight sm:text-lg">{value}</p>
                   <p className="mt-1 text-xs font-semibold text-slate-600 sm:text-sm">{label}</p>
                 </div>
@@ -66,12 +66,12 @@ export const UrbaniaRental: React.FC = () => (
         </section>
 
         <section className="grid gap-6 lg:grid-cols-[1.05fr_1.95fr] lg:items-center lg:gap-10" aria-labelledby="rental-information">
-          <div className="rounded-2xl border border-[#FFE1E4] bg-[#FFF8F8] p-6 sm:p-8">
+          <div className="rounded-2xl border border-[#F2BBC5] bg-[#FDF3F5] p-6 sm:p-8">
             <h2 id="rental-information" className="text-2xl font-extrabold sm:text-3xl">Rental Information</h2>
             <p className="mt-4 text-3xl font-extrabold text-[#159447] sm:text-4xl">Contact for Pricing</p>
-            <div className="mt-5 space-y-3 border-t border-[#F5D7DA] pt-5 text-sm font-semibold text-slate-700">
+            <div className="mt-5 space-y-3 border-t border-[#F2BBC5] pt-5 text-sm font-semibold text-slate-700">
               {['Round Trip', 'Driver Included', 'Clean & Well-maintained'].map((item) => (
-                <p key={item} className="flex items-center gap-3"><Check size={18} className="shrink-0 rounded-full bg-[#FF5F68] p-0.5 text-white" aria-hidden="true" />{item}</p>
+                <p key={item} className="flex items-center gap-3"><Check size={18} className="shrink-0 rounded-full bg-[#C81E38] p-0.5 text-white" aria-hidden="true" />{item}</p>
               ))}
             </div>
           </div>
@@ -79,7 +79,7 @@ export const UrbaniaRental: React.FC = () => (
           <div className="grid grid-cols-2 gap-y-7 sm:grid-cols-4 sm:gap-0">
             {travelCategories.map(({ label, icon: Icon }, index) => (
               <div key={label} className={`flex flex-col items-center justify-center px-3 text-center ${index > 0 ? 'sm:border-l sm:border-slate-200' : ''}`}>
-                <Icon size={38} strokeWidth={1.8} className="text-[#FF5F68]" aria-hidden="true" />
+                <Icon size={38} strokeWidth={1.8} className="text-[#C81E38]" aria-hidden="true" />
                 <span className="mt-3 text-sm font-extrabold sm:text-base">{label}</span>
               </div>
             ))}

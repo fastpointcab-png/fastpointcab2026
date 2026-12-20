@@ -29,19 +29,19 @@ html[lang="ta"] .mobile-search-overlay h2 {
 @theme {
   --font-sans: "Plus Jakarta Sans", sans-serif;
   --spacing-safe-area-inset-bottom: env(safe-area-inset-bottom);
-  --color-brand-yellow: #FF6467;
+  --color-brand-yellow: #C81E38;
   --color-brand-slate: #0f172a;
   --color-brand-cloud: #F8FAFC;
-  --color-yellow-50: #FFF5F5;
-  --color-yellow-100: #FFE5E6;
-  --color-yellow-200: #FFCCD0;
-  --color-yellow-300: #FFA3AA;
-  --color-yellow-400: #FF8086;
-  --color-yellow-500: #FF7075;
-  --color-yellow-600: #FF6467;
-  --color-yellow-700: #E64F52;
-  --color-yellow-800: #CC3C3F;
-  --color-yellow-900: #A32426;
+  --color-yellow-50: #FDF3F5;
+  --color-yellow-100: #F9E3E7;
+  --color-yellow-200: #F2BBC5;
+  --color-yellow-300: #E97F91;
+  --color-yellow-400: #C81E38;
+  --color-yellow-500: #C81E38;
+  --color-yellow-600: #C81E38;
+  --color-yellow-700: #A9182F;
+  --color-yellow-800: #8D1429;
+  --color-yellow-900: #6F1021;
   --animate-fade-in: fadeIn 0.5s ease-out;
   --animate-pulse-slow: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
   --animate-vertical-scroll: verticalScroll 60s linear infinite;
@@ -151,8 +151,8 @@ html[lang="ta"] .mobile-search-overlay h2 {
   10% { transform: rotate(0) scale(1); }
 }
 @keyframes glowFlow {
-  0%, 100% { box-shadow: 0 0 10px rgba(253, 184, 19, 0.3); filter: brightness(1); }
-  50% { box-shadow: 0 0 30px rgba(253, 184, 19, 0.6); filter: brightness(1.1); }
+  0%, 100% { box-shadow: 0 0 10px rgba(200, 30, 56, 0.3); filter: brightness(1); }
+  50% { box-shadow: 0 0 30px rgba(200, 30, 56, 0.6); filter: brightness(1.1); }
 }
 @keyframes ringVibrate {
   0%, 70%, 100% { transform: rotate(0deg) scale(1); }
@@ -174,7 +174,7 @@ input:focus,
 textarea:focus { outline: none; }
 
 body {
-  background-color: #F8FAFC;
+  background-color: #FFFFFF;
   font-family: 'Plus Jakarta Sans', sans-serif;
   -webkit-font-smoothing: antialiased;
   -webkit-user-select: none;

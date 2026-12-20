@@ -87,6 +87,7 @@ const withTimeout = async <T>(action: (signal: AbortSignal) => Promise<T>): Prom
 };
 
 export default async function handler(req: any, res: any) {
+  res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') {
     res.status(405).json({ error: 'Method not allowed' });
     return;

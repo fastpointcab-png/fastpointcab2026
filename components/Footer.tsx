@@ -39,7 +39,7 @@ export const Footer: React.FC = () => {
           <div>
             <Link to="/" onClick={handleHomeClick} className="inline-flex items-center gap-1">
               <span className="text-xl font-extrabold tracking-tight text-[#0B1733]">FastPoint</span>
-              <span className="text-xl font-extrabold tracking-tight text-[#FF5F68]">Cab</span>
+              <span className="text-xl font-extrabold tracking-tight text-[#C81E38]">Cab</span>
             </Link>
             <p className="mt-4 max-w-sm text-sm leading-6 text-slate-600">
               Reliable taxi rides in Coimbatore for local travel, airport transfers, outstation trips, and rentals.
@@ -62,7 +62,7 @@ export const Footer: React.FC = () => {
                   onPointerDown={() => preloadRoute(path)}
                   onTouchStart={() => preloadRoute(path)}
                   onClick={(event) => handleQuickLinkClick(path, event)}
-                  className="text-sm text-slate-600 transition-colors hover:text-[#FF5F68]"
+                  className="text-sm text-slate-600 transition-colors hover:text-[#C81E38]"
                 >
                   {item}
                 </Link>
@@ -74,7 +74,7 @@ export const Footer: React.FC = () => {
             <h2 className="text-sm font-extrabold uppercase tracking-[0.12em] text-[#0B1733]">Contact</h2>
             <address className="mt-4 flex flex-col gap-3 text-sm not-italic leading-6 text-slate-600">
               <span>Coimbatore, Tamil Nadu, India</span>
-              <a href="tel:+919488834020" className="font-semibold text-[#0B1733] transition-colors hover:text-[#FF5F68]">
+              <a href="tel:+919488834020" className="font-semibold text-[#0B1733] transition-colors hover:text-[#C81E38]">
                 +91 94888 34020
               </a>
             </address>
@@ -86,7 +86,7 @@ export const Footer: React.FC = () => {
             <p>&copy; {new Date().getFullYear()} FastPointCab. All Rights Reserved.</p>
             <p>
               Partner:{' '}
-              <a href="https://www.trustyyellowcabs.in/" target="_blank" rel="noopener noreferrer" className="font-medium transition-colors hover:text-[#FF5F68]">
+              <a href="https://www.trustyyellowcabs.in/" target="_blank" rel="noopener noreferrer" className="font-medium transition-colors hover:text-[#C81E38]">
                 www.trustyyellowcabs.in
               </a>
             </p>

@@ -94,7 +94,7 @@ export const Navbar: React.FC = () => {
             <Link 
               to="/" 
               onClick={handleBookNowClick}
-              className="bg-brand-yellow hover:bg-yellow-400 text-slate-950 px-3 lg:px-8 py-3.5 rounded-lg font-bold text-[10px] lg:text-xs uppercase tracking-normal lg:tracking-widest transition-all shadow-md active:scale-95"
+              className="bg-brand-yellow hover:bg-[#A9182F] text-white px-3 lg:px-8 py-3.5 rounded-lg font-bold text-[10px] lg:text-xs uppercase tracking-normal lg:tracking-widest transition-all shadow-md active:scale-95"
             >
               Book Now
             </Link>

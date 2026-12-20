@@ -154,7 +154,7 @@ export const LanguageSwitch: React.FC<{ className?: string }> = ({ className = '
       type="button"
       onClick={() => setLanguage(language === 'en' ? 'ta' : 'en')}
       aria-label={language === 'en' ? 'Switch to Tamil' : 'ஆங்கிலத்திற்கு மாற்றவும்'}
-      className={`shrink-0 rounded-xl border border-slate-100 bg-white font-bold text-slate-900 transition-colors hover:border-[#FF6467] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6467] ${className}`}
+      className={`shrink-0 rounded-xl border border-slate-100 bg-white font-bold text-slate-900 transition-colors hover:border-[#C81E38] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#C81E38] ${className}`}
     >
       {language === 'en' ? 'தமிழ்' : 'English'}
     </button>

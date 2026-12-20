@@ -95,7 +95,7 @@ export const MobileTabBar: React.FC = () => {
             mask="url(#mobile-nav-cutout-mask)"
           />
         </svg>
-        <div className="pointer-events-none absolute top-0 z-10 flex h-[62px] w-[62px] -translate-x-1/2 items-center justify-center rounded-full bg-[#FF6269] text-white shadow-[0_5px_13px_rgba(15,23,42,0.2)] ring-[5px] ring-white transition-[left] duration-[275ms] ease-in-out motion-reduce:transition-none" style={{ left: `${(activeIndex + 0.5) * 20}%` }}>
+        <div className="pointer-events-none absolute top-0 z-10 flex h-[62px] w-[62px] -translate-x-1/2 items-center justify-center rounded-full bg-[#C81E38] text-white shadow-[0_5px_13px_rgba(15,23,42,0.2)] ring-[5px] ring-white transition-[left] duration-[275ms] ease-in-out motion-reduce:transition-none" style={{ left: `${(activeIndex + 0.5) * 20}%` }}>
           <ActiveIcon size={22} strokeWidth={2.5} />
         </div>
         <div className="relative grid h-full grid-cols-[repeat(5,minmax(0,1fr))] items-stretch pt-5">

@@ -7,8 +7,8 @@
   "scope": ".",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#FF6467",
-  "theme_color": "#FF6467",
+  "background_color": "#FFFFFF",
+  "theme_color": "#C81E38",
   "icons": [
     {
       "src": "/images/taxi-icon-192.png",
