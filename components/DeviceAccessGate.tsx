@@ -2,6 +2,7 @@ import React, { useLayoutEffect, useState } from 'react';
 import { ChevronRight, Phone, ShieldAlert } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import { useLanguage } from '../i18n';
+import { trackVisit } from '../services/visitorTracking';
 
 let sessionFingerprint: Promise<string | null> | null = null;
 const fingerprintForSession = () => {
@@ -95,6 +96,7 @@ export const DeviceAccessGate: React.FC<React.PropsWithChildren> = ({ children }
       // A network/configuration failure is not evidence of a blocked device.
       // Keep the site usable; booking APIs perform their own mandatory check.
       if (active && result === 'blocked') setState('blocked');
+      if (active && result === 'allowed') trackVisit();
     });
     return () => { active = false; };
   }, [pathname]);

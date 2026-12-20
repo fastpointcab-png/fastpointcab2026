@@ -1,4 +1,5 @@
 import { BookingDetails } from '../types';
+import { currentVisitId } from './visitorTracking';
 
 const getSafeErrorMessage = (value: unknown, fallback: string) => {
   if (typeof value === 'string' && value.trim()) return value;
@@ -273,7 +274,7 @@ Need assistance? Call us anytime.
         'accept': 'application/json',
         'content-type': 'application/json'
       },
-      body: JSON.stringify({ bookingDetails: details, bookingId: details.leadId, emailContent })
+      body: JSON.stringify({ bookingDetails: details, bookingId: details.leadId, emailContent, visitId: currentVisitId() })
     });
 
     const responseBody = await response.json().catch(() => ({}));

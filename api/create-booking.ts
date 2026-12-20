@@ -1,4 +1,5 @@
 import { checkDeviceAccess } from '../security/deviceAccess.js';
+import { updateVisitorStatus } from './visitorStatus.js';
 
 type EmailContent = {
   sender: { name?: string; email: string };
@@ -164,6 +165,7 @@ export default async function handler(req: any, res: any) {
       return;
     }
     if (sheetResponseBody?.duplicate === true) {
+      await updateVisitorStatus(req, 'Booked');
       res.status(200).json({ ok: true, bookingId, persisted: true, emailAccepted: false, duplicate: true });
       return;
     }
@@ -181,5 +183,6 @@ export default async function handler(req: any, res: any) {
   // Keep the notification in this invocation: a runtime/background-task failure
   // must not silently discard the email after the booking has been saved.
   const email = await sendBrevoNotification(bookingId, emailContent, 'confirmed');
+  await updateVisitorStatus(req, 'Booked');
   res.status(201).json({ ok: true, bookingId, persisted: true, emailAccepted: email.accepted, emailMessageId: 'messageId' in email ? email.messageId : undefined });
 }

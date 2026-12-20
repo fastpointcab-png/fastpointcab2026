@@ -1,4 +1,5 @@
 import { checkDeviceAccess } from '../security/deviceAccess.js';
+import { updateVisitorStatus } from './visitorStatus.js';
 
 type EmailContent = {
   sender: { name?: string; email: string };
@@ -128,6 +129,7 @@ export default async function handler(req: any, res: any) {
     const email = sheetBody?.duplicate !== true
       ? await sendBrevoNotification(bookingId, emailContent, 'abandoned')
       : { accepted: false, messageId: undefined };
+    await updateVisitorStatus(req, 'Abandoned');
     res.status(201).json({ ok: true, bookingId, persisted: true, emailAccepted: email.accepted, emailMessageId: 'messageId' in email ? email.messageId : undefined });
   } catch (error) {
     console.error('Abandoned booking persistence or email request failed', {
