@@ -7,35 +7,13 @@ import { preloadRoute } from '../routePreload';
 export const MobileTabBar: React.FC = () => {
   const navigate = useNavigate();
   const { pathname } = useLocation();
-  const [pendingIndex, setPendingIndex] = React.useState<number | null>(null);
-  const bookingTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const routeIndex = pathname === '/' ? 0 : pathname.startsWith('/fleet') ? 1 : pathname.startsWith('/contact') ? 4 : 2;
-  const activeIndex = pendingIndex ?? routeIndex;
+  const activeIndex = routeIndex;
   const ActiveIcon = [Home, Car, Calendar, Phone, Mail][activeIndex];
 
-  React.useEffect(() => {
-    setPendingIndex(null);
-    if (bookingTimer.current) clearTimeout(bookingTimer.current);
-    bookingTimer.current = null;
-    return () => {
-      if (bookingTimer.current) clearTimeout(bookingTimer.current);
-    };
-  }, [pathname]);
-
-  const cancelPendingBooking = () => {
-    if (bookingTimer.current) clearTimeout(bookingTimer.current);
-    bookingTimer.current = null;
-    setPendingIndex(null);
-  };
-
   const handleBookClick = () => {
-    cancelPendingBooking();
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      navigate('/book-a-trip');
-      return;
-    }
-    setPendingIndex(2);
-    bookingTimer.current = setTimeout(() => navigate('/book-a-trip'), 275);
+    preloadRoute('/book-a-trip');
+    navigate('/book-a-trip');
   };
 
   const handleHomeClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
@@ -109,6 +87,8 @@ export const MobileTabBar: React.FC = () => {
               <button
                 key={item.label}
                 onClick={item.action}
+                onPointerDown={() => preloadRoute('/book-a-trip')}
+                onTouchStart={() => preloadRoute('/book-a-trip')}
                 aria-label="Book"
                 className="group flex h-full min-w-0 flex-col items-center justify-center pt-2 text-black transition-all active:scale-95"
               >
@@ -126,7 +106,6 @@ export const MobileTabBar: React.FC = () => {
               <a
                 key={item.label}
                 href={item.path}
-                onClick={cancelPendingBooking}
                 className="group flex h-full min-w-0 flex-col items-center justify-center pt-2 text-[#16A34A] transition-all active:scale-95"
               >
                 <Icon size={22} strokeWidth={2.2} className="fp-call-ring text-[#16A34A]" />
@@ -145,7 +124,6 @@ export const MobileTabBar: React.FC = () => {
               onPointerDown={() => preloadRoute(item.path)}
               onTouchStart={() => preloadRoute(item.path)}
               onClick={(event) => {
-                cancelPendingBooking();
                 if (item.path === '/') handleHomeClick(event);
               }}
               className={`relative flex h-full min-w-0 flex-col items-center justify-center pt-2 transition-all group active:scale-95 ${

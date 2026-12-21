@@ -1,5 +1,11 @@
 @import "tailwindcss";
 
+/* Pointer feedback is CSS-driven, so it paints before async booking or route work. */
+button:not(:disabled):active,
+a[href]:active {
+  filter: brightness(0.94);
+}
+
 html[lang="ta"] body {
   font-family: "Noto Sans Tamil", "Tamil Sangam MN", Latha, system-ui, sans-serif;
 }

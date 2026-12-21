@@ -1219,7 +1219,6 @@ export const BookingForm: React.FC<{ forceMapActive?: boolean; onMapBack?: () =>
   const dropAutocomplete = useRef<any>(null);
 
   const [googleLoaded, setGoogleLoaded] = useState(false);
-  const [loadingFare, setLoadingFare] = useState(false);
   const [indiaToday, setIndiaToday] = useState('');
   const [serverTimeStatus, setServerTimeStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [serverTimeError, setServerTimeError] = useState('');
@@ -1718,9 +1717,11 @@ style.innerHTML = `
     }, 800); // 800ms debounce to prevent constant routing updates while typing
 
     return () => clearTimeout(timer);
-  }, [step, formData.pickup, formData.drop, formData.tripType, googleLoaded, updateMapRoute, mapReady]);
+  }, [formData.pickup, formData.drop, formData.tripType, googleLoaded, updateMapRoute, mapReady]);
 
+  const fareRequestRef = useRef(0);
   const calculateFare = useCallback(async (originStr: string, destinationStr: string, vehicle: VehicleType, tripType: TripType, pickupData?: PlaceData, dropData?: PlaceData) => {
+    const requestId = ++fareRequestRef.current;
     // Step 4: check hill station using coordinates when available to avoid geocoding
     const isHill = await checkIsHillStation(
       originStr,
@@ -1728,6 +1729,7 @@ style.innerHTML = `
         ? { lat: pickupData.lat, lng: pickupData.lng }
         : undefined
     );
+    if (requestId !== fareRequestRef.current) return;
     
     if (tripType === TripTypeRental) {
       if (!formData.localPackage) {
@@ -1761,8 +1763,6 @@ style.innerHTML = `
 
     if (!originStr || !destinationStr || !(window as any).google?.maps) return;
 
-    setLoadingFare(true);
-
     const hasPickupCoords = typeof pickupData?.lat === 'number' && typeof pickupData?.lng === 'number';
     const hasDropCoords = typeof dropData?.lat === 'number' && typeof dropData?.lng === 'number';
 
@@ -1782,6 +1782,7 @@ style.innerHTML = `
         );
       }).catch(() => null);
 
+      if (requestId !== fareRequestRef.current) return;
       if (result && result.routes && result.routes[0] && result.routes[0].legs && result.routes[0].legs[0]) {
         const leg = result.routes[0].legs[0];
         const distanceText = leg.distance.text;
@@ -1803,7 +1804,6 @@ style.innerHTML = `
           estimatedFare: fareInfo.displayTotal,
           fareBreakdown: { ...fareInfo.breakdown, total: fareInfo.total }
         }));
-        setLoadingFare(false);
         return;
       }
     } catch (err) {
@@ -1820,8 +1820,7 @@ style.innerHTML = `
         unitSystem: google.maps.UnitSystem.METRIC,
       },
       (response: any, status: string) => {
-        setLoadingFare(false);
-
+        if (requestId !== fareRequestRef.current) return;
         if (status === 'OK' && response?.rows[0]?.elements[0]?.status === 'OK') {
           const distanceText = response.rows[0].elements[0].distance.text;
           const distanceValue = response.rows[0].elements[0].distance.value / 1000;
@@ -1849,13 +1848,16 @@ style.innerHTML = `
   useEffect(() => {
     const runCalculation = async () => {
       if (formData.tripType === TripTypeRental) {
-        await calculateFare('', '', formData.vehicleType, formData.tripType);
+        await calculateFare(formData.pickup, '', formData.vehicleType, formData.tripType, formData.pickupData);
       } else if (formData.pickup && formData.drop) {
         await calculateFare(formData.pickup, formData.drop, formData.vehicleType, formData.tripType, formData.pickupData, formData.dropData);
+      } else {
+        // An incomplete route invalidates any Directions response still in flight.
+        fareRequestRef.current += 1;
       }
     };
     runCalculation();
-  }, [formData.pickup, formData.drop, formData.pickupData, formData.dropData, formData.vehicleType, formData.tripType, formData.localPackage, formData.numberOfDays, formData.waitingHours, formData.isHillStation, calculateFare]);
+  }, [formData.pickup, formData.drop, formData.pickupData, formData.dropData, formData.vehicleType, formData.tripType, formData.localPackage, formData.numberOfDays, formData.waitingHours, googleLoaded, calculateFare]);
 
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
@@ -1874,7 +1876,7 @@ style.innerHTML = `
     return '';
   };
 
-  const handleNextStep = async () => {
+  const handleNextStep = () => {
     const p = pickupRef.current?.value || formData.pickup;
     const d = dropRef.current?.value || formData.drop;
 
@@ -1888,75 +1890,53 @@ style.innerHTML = `
       return;
     }
 
-    setLoadingFare(true);
-
-    // Geocoding manual input if coordinates are missing:
-    let pickupData = formData.pickupData;
-    let dropData = formData.dropData;
-
-    try {
-      if (!pickupData || pickupData.address !== p) {
-        // Geocode pickup address
-        const geocoder = new google.maps.Geocoder();
-        const results = await new Promise<any[]>((resolve, reject) => {
-          geocoder.geocode({ address: p }, (results: any, status: string) => {
-            if (status === 'OK' && results) resolve(results);
-            else reject(status);
-          });
-        }).catch(() => null);
-
-        if (results && results[0]) {
-          const res = results[0];
-          const lat = res.geometry.location.lat();
-          const lng = res.geometry.location.lng();
-          pickupData = {
-            address: res.formatted_address || p,
-            placeId: res.place_id,
-            lat,
-            lng
-          };
-        }
-      }
-
-      if (!isRental && (!dropData || dropData.address !== d)) {
-        // Geocode drop address
-        const geocoder = new google.maps.Geocoder();
-        const results = await new Promise<any[]>((resolve, reject) => {
-          geocoder.geocode({ address: d }, (results: any, status: string) => {
-            if (status === 'OK' && results) resolve(results);
-            else reject(status);
-          });
-        }).catch(() => null);
-
-        if (results && results[0]) {
-          const res = results[0];
-          const lat = res.geometry.location.lat();
-          const lng = res.geometry.location.lng();
-          dropData = {
-            address: res.formatted_address || d,
-            placeId: res.place_id,
-            lat,
-            lng
-          };
-        }
-      }
-    } catch (err) {
-      console.error("Geocoding manual input failed:", err);
-    }
-
-    const updatedData = { 
-      ...formData, 
-      pickup: p, 
-      drop: isRental ? '' : d,
-      pickupData,
-      dropData
-    };
-    setFormData(updatedData);
-    await calculateFare(p, isRental ? '' : d, formData.vehicleType, formData.tripType, pickupData, dropData);
-    
-    setLoadingFare(false);
+    const nextDrop = isRental ? '' : d;
+    setFormData(prev => ({
+      ...prev,
+      pickup: p,
+      drop: nextDrop,
+      pickupData: prev.pickupData?.address === p ? prev.pickupData : undefined,
+      dropData: !isRental && prev.dropData?.address === d ? prev.dropData : undefined,
+    }));
     setStep(2);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    // Coordinates improve hill-station and route accuracy, but are not needed
+    // to display the next step. Resolve manual addresses after the click paints.
+    const geocode = (address: string): Promise<PlaceData | undefined> => {
+      if (!(window as any).google?.maps?.Geocoder) return Promise.resolve(undefined);
+      return new Promise(resolve => {
+        new google.maps.Geocoder().geocode({ address }, (results: any, status: string) => {
+          const place = status === 'OK' ? results?.[0] : null;
+          resolve(place ? {
+            address,
+            placeId: place.place_id,
+            lat: place.geometry.location.lat(),
+            lng: place.geometry.location.lng(),
+          } : undefined);
+        });
+      });
+    };
+    const missingPickup = formData.pickupData?.address !== p;
+    const missingDrop = !isRental && formData.dropData?.address !== d;
+    if (missingPickup || missingDrop) {
+      window.setTimeout(() => {
+        void Promise.all([
+          missingPickup ? geocode(p) : Promise.resolve(undefined),
+          missingDrop ? geocode(d) : Promise.resolve(undefined),
+        ]).then(([pickupData, dropData]) => {
+          if (!pickupData && !dropData) return;
+          setFormData(prev => {
+            if (prev.pickup !== p || prev.drop !== nextDrop) return prev;
+            return {
+              ...prev,
+              pickupData: pickupData || prev.pickupData,
+              dropData: dropData || prev.dropData,
+            };
+          });
+        });
+      }, 0);
+    }
   };
 
   const formDataRef = useRef(formData);
