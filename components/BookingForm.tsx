@@ -3,6 +3,7 @@ import { BookingDetails, VehicleType, TripType, FareBreakdown, PlaceData } from 
 import { MapPin, User, Phone, Smartphone, Car, Calendar, Clock, ArrowRight, ArrowLeft, CheckCircle2, MessageCircle, Map as MapIcon, AlertTriangle, Repeat, Navigation, Package, X, ChevronUp, ChevronDown, Locate } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { sendBookingEmail } from '../services/emailService';
+import { trackSuccessfulBookingConversion } from '../services/googleAdsConversion';
 import { ensureDeviceAccess } from './DeviceAccessGate';
 import { LanguageSwitch, localizedAlert, useLanguage } from '../i18n';
 
@@ -2122,6 +2123,7 @@ style.innerHTML = `
         submittedRef.current = true;
         try { sessionStorage.setItem(LEAD_ID_KEY, newLeadId()); } catch { /* Storage may be disabled. */ }
         navigate('/booking-confirmed', { replace: true, state: { booking: { ...formData, leadId: bookingId }, emailAccepted: result.emailAccepted } });
+        if (result.bookingId === bookingId) window.setTimeout(() => trackSuccessfulBookingConversion(bookingId), 0);
       } else if (typeof result !== 'boolean' && result.status === 403) {
         isSubmittingRef.current = false;
         window.location.reload();
@@ -2129,11 +2131,13 @@ style.innerHTML = `
         isSubmittingRef.current = false;
         localizedAlert('Booking could not be saved right now. Please retry your booking.');
       } else if (typeof result !== 'boolean' && result.uncertain) {
-        const bookingVerified = await verifyBookingStatus(result.bookingId || bookingId);
+        const verifiedBookingId = result.bookingId || bookingId;
+        const bookingVerified = await verifyBookingStatus(verifiedBookingId);
         if (bookingVerified) {
           submittedRef.current = true;
           try { sessionStorage.setItem(LEAD_ID_KEY, newLeadId()); } catch { /* Storage may be disabled. */ }
           navigate('/booking-confirmed', { replace: true, state: { booking: { ...formData, leadId: bookingId }, emailAccepted: false } });
+          if (verifiedBookingId === bookingId) window.setTimeout(() => trackSuccessfulBookingConversion(bookingId), 0);
         } else {
           isSubmittingRef.current = false;
           const fallbackBooking = { ...formData, leadId: bookingId };
