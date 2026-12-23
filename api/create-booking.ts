@@ -1,6 +1,6 @@
 import { checkDeviceAccess } from '../security/deviceAccess.js';
 import { updateVisitorStatus } from './visitorStatus.js';
-import { envValue, type WorkerEnv } from './runtime.js';
+import { envValue, googleScriptUrl, type WorkerEnv } from './runtime.js';
 
 type EmailContent = {
   sender: { name?: string; email: string };
@@ -109,7 +109,7 @@ export default async function handler(req: any, res: any, env?: WorkerEnv) {
   const bookingDetails = req.body?.bookingDetails;
   const emailContent = req.body?.emailContent;
   const bookingId = bookingDetails?.leadId;
-  const scriptUrl = envValue(env, 'GOOGLE_SCRIPT_URL');
+  const scriptUrl = googleScriptUrl(env);
 
   if (
     !bookingDetails || typeof bookingDetails !== 'object' ||

@@ -22,7 +22,7 @@ export default async function handler(req: any, res: any, env?: WorkerEnv) {
   }
 
   const bookingId = typeof req.query?.bookingId === 'string' ? req.query.bookingId : '';
-  const scriptUrl = envValue(env, 'GOOGLE_SCRIPT_URL');
+  const scriptUrl = googleScriptUrl(env);
   if (!bookingId || !scriptUrl) {
     res.status(400).json({ found: false });
     return;
@@ -62,4 +62,4 @@ export default async function handler(req: any, res: any, env?: WorkerEnv) {
     clearTimeout(timeout);
   }
 }
-import { envValue, type WorkerEnv } from './runtime.js';
+import { googleScriptUrl, type WorkerEnv } from './runtime.js';

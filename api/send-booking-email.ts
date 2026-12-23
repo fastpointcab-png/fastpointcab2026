@@ -1,6 +1,6 @@
 import { checkDeviceAccess } from '../security/deviceAccess.js';
 import { updateVisitorStatus } from './visitorStatus.js';
-import { envValue, type WorkerEnv } from './runtime.js';
+import { envValue, googleScriptUrl, type WorkerEnv } from './runtime.js';
 
 type EmailContent = {
   sender: { name?: string; email: string };
@@ -99,7 +99,7 @@ export default async function handler(req: any, res: any, env?: WorkerEnv) {
   const emailContent = req.body?.emailContent;
   const bookingDetails = req.body?.bookingDetails;
   const bookingId = typeof req.body?.bookingId === 'string' ? req.body.bookingId : '';
-  const scriptUrl = envValue(env, 'GOOGLE_SCRIPT_URL');
+  const scriptUrl = googleScriptUrl(env);
 
   if (!bookingId || bookingId.length > 100 || !scriptUrl || !validEmailContent(emailContent) || !/^.*ABANDONED LEAD:\s/.test(emailContent.subject) || !bookingDetails || typeof bookingDetails.phone !== 'string' || !/^[6-9]\d{9}$/.test(bookingDetails.phone) || typeof bookingDetails.pickup !== 'string' || bookingDetails.pickup.length > 500 || typeof bookingDetails.drop !== 'string' || bookingDetails.drop.length > 500 || (!bookingDetails.pickup && !bookingDetails.drop)) {
     res.status(400).json({ error: 'Invalid booking email request' });

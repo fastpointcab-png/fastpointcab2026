@@ -1,6 +1,7 @@
 export type WorkerEnv = {
   ASSETS?: { fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> };
   GOOGLE_SCRIPT_URL?: string;
+  VITE_GOOGLE_SCRIPT_URL?: string;
   BREVO_API_KEY?: string;
   BREVO_SENDER_EMAIL?: string;
   VISITOR_TRACKING_URL?: string;
@@ -31,3 +32,7 @@ export const envValue = (env: WorkerEnv | undefined, name: keyof WorkerEnv): str
   // Kept only for the existing Node test suite and Vercel rollback deployment.
   return typeof process !== 'undefined' ? process.env[name] || '' : '';
 };
+
+/** Prefer the private Worker binding while retaining the existing Vercel/Vite name as a fallback. */
+export const googleScriptUrl = (env?: WorkerEnv): string =>
+  envValue(env, 'GOOGLE_SCRIPT_URL') || envValue(env, 'VITE_GOOGLE_SCRIPT_URL');

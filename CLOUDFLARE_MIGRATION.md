@@ -32,7 +32,7 @@ Set the following as Cloudflare Worker secrets or build variables. Values are in
 
 - `VITE_GOOGLE_MAPS_API_KEY`
 
-`VITE_GOOGLE_SCRIPT_URL` is retained only for the existing Vercel/browser compatibility path. The Cloudflare Worker uses the private `GOOGLE_SCRIPT_URL` binding for booking and visitor operations; do not put private credentials in any `VITE_*` variable.
+The Cloudflare Worker prefers the private `GOOGLE_SCRIPT_URL` binding and falls back to the existing `VITE_GOOGLE_SCRIPT_URL` binding for compatibility. Set one of these as a Cloudflare Worker runtime variable; a Vite build variable alone is not available to Worker requests. Do not put private credentials in any `VITE_*` variable.
 
 ## GitHub-to-Cloudflare settings
 
