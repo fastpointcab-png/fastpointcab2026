@@ -1,5 +1,5 @@
-import { isIP } from 'node:net';
 import { checkDeviceAccess } from '../security/deviceAccess.js';
+import { envValue, type WorkerEnv } from './runtime.js';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const FIELDS = ['gclid', 'gbraid', 'wbraid', 'utm_source', 'utm_medium', 'utm_campaign', 'campaignid', 'adgroupid', 'keyword'] as const;
@@ -11,22 +11,21 @@ const publicUrl = (value: unknown) => {
   } catch { return ''; }
 };
 
-export default async function handler(req: any, res: any) {
+export default async function handler(req: any, res: any, env?: WorkerEnv) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).json({ ok: false });
   if (Number(req.headers?.['content-length'] || 0) > 4096 || JSON.stringify(req.body || {}).length > 4096)
     return res.status(413).json({ ok: false });
-  const access = checkDeviceAccess(req.headers?.cookie);
+  const access = checkDeviceAccess(req.headers?.cookie, env);
   if (access.state === 'blocked') return res.status(403).json({ ok: false });
   if (access.state !== 'allowed') return res.status(204).end();
-  const url = process.env.VISITOR_TRACKING_URL;
-  const secret = process.env.VISITOR_TRACKING_SECRET;
-  if (!url || !secret || process.env.VERCEL !== '1') return res.status(204).end();
-  // Vercel's ipAddress helper reads x-real-ip. Only use it in the Vercel runtime;
-  // never fall back to a client-supplied JSON field or an arbitrary forwarded chain.
-  const realIp = req.headers?.['x-real-ip'];
-  const ip = typeof realIp === 'string' ? realIp.trim() : '';
-  if (!isIP(ip)) return res.status(204).end();
+  const url = envValue(env, 'VISITOR_TRACKING_URL');
+  const secret = envValue(env, 'VISITOR_TRACKING_SECRET');
+  if (!url || !secret) return res.status(204).end();
+  // Cloudflare supplies this trusted address. Never accept an IP from JSON or
+  // an arbitrary forwarded header supplied by the client.
+  const ip = typeof req.headers?.['cf-connecting-ip'] === 'string' ? req.headers['cf-connecting-ip'].trim() : '';
+  if (!ip || !/^((25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}|([0-9a-f]{1,4}:){2,7}[0-9a-f]{1,4})$/i.test(ip)) return res.status(204).end();
   const visitId = req.body?.visitId;
   if (req.body?.action !== 'visitorTrack' || typeof visitId !== 'string' || !UUID.test(visitId))
     return res.status(400).json({ ok: false });

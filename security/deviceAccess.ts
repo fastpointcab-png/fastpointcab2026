@@ -1,4 +1,5 @@
 import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
+import { envValue, type WorkerEnv } from '../api/runtime.js';
 
 export const DEVICE_COOKIE = 'fp_device';
 export const FINGERPRINT_COOKIE = 'fp_fingerprint';
@@ -10,22 +11,22 @@ export const validDeviceId = (value: unknown): value is string =>
 export const validFingerprint = (value: unknown): value is string =>
   typeof value === 'string' && FINGERPRINT.test(value);
 
-const signingKey = () => {
-  const value = process.env.DEVICE_SIGNING_SECRET || '';
+const signingKey = (env?: WorkerEnv) => {
+  const value = envValue(env, 'DEVICE_SIGNING_SECRET');
   return /^[A-Za-z0-9_-]{43,}$/.test(value) && Buffer.from(value, 'base64url').length >= 32
     ? value : null;
 };
 
-const blockedValues = (name: 'BLOCKED_DEVICE_IDS' | 'BLOCKED_FINGERPRINTS') => {
+const blockedValues = (name: 'BLOCKED_DEVICE_IDS' | 'BLOCKED_FINGERPRINTS', env?: WorkerEnv) => {
   const valid = name === 'BLOCKED_DEVICE_IDS' ? validDeviceId : validFingerprint;
-  return new Set((process.env[name] || '').split(',').map((value) => value.trim().toLowerCase()).filter(valid));
+  return new Set(envValue(env, name).split(',').map((value) => value.trim().toLowerCase()).filter(valid));
 };
 
 const sign = (kind: 'device' | 'fingerprint', value: string, key: string) =>
   createHmac('sha256', key).update(`${kind}:${value}`).digest('base64url');
 
-export const signedCredential = (kind: 'device' | 'fingerprint', value: string) => {
-  const key = signingKey();
+export const signedCredential = (kind: 'device' | 'fingerprint', value: string, env?: WorkerEnv) => {
+  const key = signingKey(env);
   if (!key) throw new Error('DEVICE_SIGNING_SECRET is missing or invalid');
   return `${value.toLowerCase()}.${sign(kind, value.toLowerCase(), key)}`;
 };
@@ -55,20 +56,20 @@ export type DeviceAccess =
   | { state: 'allowed'; deviceId: string; fingerprint: string | null }
   | { state: 'blocked' | 'invalid' | 'missing' | 'unconfigured' };
 
-export const checkDeviceAccess = (cookieHeader: string | undefined): DeviceAccess => {
-  const key = signingKey();
+export const checkDeviceAccess = (cookieHeader: string | undefined, env?: WorkerEnv): DeviceAccess => {
+  const key = signingKey(env);
   if (!key) return { state: 'unconfigured' };
   const device = verifiedValue('device', cookieValue(cookieHeader, DEVICE_COOKIE), key);
   const fingerprint = verifiedValue('fingerprint', cookieValue(cookieHeader, FINGERPRINT_COOKIE), key);
-  if ((device.value && blockedValues('BLOCKED_DEVICE_IDS').has(device.value)) ||
-      (fingerprint.value && blockedValues('BLOCKED_FINGERPRINTS').has(fingerprint.value)))
+  if ((device.value && blockedValues('BLOCKED_DEVICE_IDS', env).has(device.value)) ||
+      (fingerprint.value && blockedValues('BLOCKED_FINGERPRINTS', env).has(fingerprint.value)))
     return { state: 'blocked' };
   if (device.state === 'missing') return { state: 'missing' };
   if (device.state !== 'valid' || fingerprint.state === 'invalid') return { state: 'invalid' };
   return { state: 'allowed', deviceId: device.value, fingerprint: fingerprint.value };
 };
 
-export const isBlockedFingerprint = (value: string) => blockedValues('BLOCKED_FINGERPRINTS').has(value.toLowerCase());
+export const isBlockedFingerprint = (value: string, env?: WorkerEnv) => blockedValues('BLOCKED_FINGERPRINTS', env).has(value.toLowerCase());
 export const newDeviceId = () => randomUUID();
 
 export const persistentCookie = (name: string, credential: string, secure: boolean) =>

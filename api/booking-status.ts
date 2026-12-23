@@ -14,7 +14,7 @@ const isRecordedResponse = (data: any, bookingId: string): boolean => {
   });
 };
 
-export default async function handler(req: any, res: any) {
+export default async function handler(req: any, res: any, env?: WorkerEnv) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'GET') {
     res.status(405).json({ error: 'Method not allowed' });
@@ -22,7 +22,7 @@ export default async function handler(req: any, res: any) {
   }
 
   const bookingId = typeof req.query?.bookingId === 'string' ? req.query.bookingId : '';
-  const scriptUrl = process.env.GOOGLE_SCRIPT_URL || process.env.VITE_GOOGLE_SCRIPT_URL;
+  const scriptUrl = envValue(env, 'GOOGLE_SCRIPT_URL');
   if (!bookingId || !scriptUrl) {
     res.status(400).json({ found: false });
     return;
@@ -62,3 +62,4 @@ export default async function handler(req: any, res: any) {
     clearTimeout(timeout);
   }
 }
+import { envValue, type WorkerEnv } from './runtime.js';

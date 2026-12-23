@@ -1,5 +1,6 @@
 import { checkDeviceAccess } from '../security/deviceAccess.js';
 import { updateVisitorStatus } from './visitorStatus.js';
+import { envValue, type WorkerEnv } from './runtime.js';
 
 type EmailContent = {
   sender: { name?: string; email: string };
@@ -16,8 +17,8 @@ const validEmailContent = (content: any): content is EmailContent =>
     typeof content.subject === 'string' && content.subject.length > 0 && content.subject.length <= 240 &&
     typeof content.htmlContent === 'string' && content.htmlContent.length > 0 && content.htmlContent.length <= 120_000);
 
-const sendBrevoNotification = async (bookingId: string, content: EmailContent, kind: 'confirmed' | 'abandoned') => {
-  const apiKey = process.env.BREVO_API_KEY;
+const sendBrevoNotification = async (bookingId: string, content: EmailContent, kind: 'confirmed' | 'abandoned', env?: WorkerEnv) => {
+  const apiKey = envValue(env, 'BREVO_API_KEY');
   if (!apiKey) {
     console.error('Booking email not sent: BREVO_API_KEY is missing', { bookingId, kind });
     return { accepted: false, reason: 'not_configured' };
@@ -25,7 +26,7 @@ const sendBrevoNotification = async (bookingId: string, content: EmailContent, k
 
   // Brevo requires a verified sender. Keep the existing address as the default,
   // while allowing deployments to supply their verified sender explicitly.
-  const senderEmail = process.env.BREVO_SENDER_EMAIL || content.sender.email;
+  const senderEmail = envValue(env, 'BREVO_SENDER_EMAIL') || content.sender.email;
   const message = { ...content, sender: { ...content.sender, email: senderEmail } };
   for (let attempt = 1; attempt <= 3; attempt++) {
     const controller = new AbortController();
@@ -76,14 +77,14 @@ const validateBrevoRequest = (req: any) => {
   return { ok: true as const };
 };
 
-export default async function handler(req: any, res: any) {
+export default async function handler(req: any, res: any, env?: WorkerEnv) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') {
     res.status(405).json({ error: 'Method not allowed' });
     return;
   }
 
-  const deviceAccess = checkDeviceAccess(req.headers?.cookie);
+  const deviceAccess = checkDeviceAccess(req.headers?.cookie, env);
   if (deviceAccess.state === 'blocked') {
     res.status(403).json({ error: 'Access blocked' });
     return;
@@ -98,7 +99,7 @@ export default async function handler(req: any, res: any) {
   const emailContent = req.body?.emailContent;
   const bookingDetails = req.body?.bookingDetails;
   const bookingId = typeof req.body?.bookingId === 'string' ? req.body.bookingId : '';
-  const scriptUrl = process.env.GOOGLE_SCRIPT_URL || process.env.VITE_GOOGLE_SCRIPT_URL;
+  const scriptUrl = envValue(env, 'GOOGLE_SCRIPT_URL');
 
   if (!bookingId || bookingId.length > 100 || !scriptUrl || !validEmailContent(emailContent) || !/^.*ABANDONED LEAD:\s/.test(emailContent.subject) || !bookingDetails || typeof bookingDetails.phone !== 'string' || !/^[6-9]\d{9}$/.test(bookingDetails.phone) || typeof bookingDetails.pickup !== 'string' || bookingDetails.pickup.length > 500 || typeof bookingDetails.drop !== 'string' || bookingDetails.drop.length > 500 || (!bookingDetails.pickup && !bookingDetails.drop)) {
     res.status(400).json({ error: 'Invalid booking email request' });
@@ -128,9 +129,9 @@ export default async function handler(req: any, res: any) {
       return;
     }
     const email = sheetBody?.duplicate !== true
-      ? await sendBrevoNotification(bookingId, emailContent, 'abandoned')
+      ? await sendBrevoNotification(bookingId, emailContent, 'abandoned', env)
       : { accepted: false, messageId: undefined };
-    await updateVisitorStatus(req, 'Abandoned');
+    await updateVisitorStatus(req, 'Abandoned', env);
     res.status(201).json({ ok: true, bookingId, persisted: true, emailAccepted: email.accepted, emailMessageId: 'messageId' in email ? email.messageId : undefined });
   } catch (error) {
     console.error('Abandoned booking persistence or email request failed', {
