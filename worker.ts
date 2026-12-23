@@ -67,11 +67,20 @@ function withStaticHeaders(response: Response, request: Request): Response {
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
 
+function staticAssetRequest(request: Request): Request {
+  const url = new URL(request.url);
+  const pathname = url.pathname;
+  const isExtensionlessRoute = pathname !== '/' && !/\/[^/]*\.[^/]+$/.test(pathname);
+  if (!isExtensionlessRoute) return request;
+  url.pathname = `${pathname.replace(/\/?$/, '/') }index.html`;
+  return new Request(url, request);
+}
+
 export default {
   async fetch(request: Request, env: CloudflareEnv): Promise<Response> {
     const pathname = new URL(request.url).pathname.replace(/\/$/, '') || '/';
     const handler = routes[pathname];
     if (handler) return runLegacy(handler, await toLegacyRequest(request), env);
-    return withStaticHeaders(await env.ASSETS.fetch(request), request);
+    return withStaticHeaders(await env.ASSETS.fetch(staticAssetRequest(request)), request);
   },
 };

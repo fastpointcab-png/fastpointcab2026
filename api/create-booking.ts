@@ -71,7 +71,7 @@ const REQUEST_TIMEOUT_MS = 6000;
 const MAX_PAYLOAD_BYTES = 150_000;
 const validateBrevoRequest = (req: any) => {
   const origin = req.headers?.origin;
-  const allowedOrigin = !origin || /^(https?:\/\/)(www\.)?fastpointcab\.in$/.test(origin) || /^https?:\/\/localhost(?::\d+)?$/.test(origin) || /^https?:\/\/127\.0\.0\.1(?::\d+)?$/.test(origin);
+  const allowedOrigin = !origin || /^(https?:\/\/)(www\.)?fastpointcab\.in$/.test(origin) || /^https:\/\/fastpointcab2026\.fastpointcab\.workers\.dev$/.test(origin) || /^https?:\/\/localhost(?::\d+)?$/.test(origin) || /^https?:\/\/127\.0\.0\.1(?::\d+)?$/.test(origin);
   if (!allowedOrigin) return { ok: false, status: 403, error: 'Request origin not allowed' };
   if (JSON.stringify(req.body || {}).length > MAX_PAYLOAD_BYTES) return { ok: false, status: 413, error: 'Request payload is too large' };
   return { ok: true as const };
