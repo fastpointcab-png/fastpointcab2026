@@ -14,6 +14,13 @@ if (!rootElement) throw new Error('Failed to find the root element');
 document.getElementById('seo-static-content')?.remove();
 document.documentElement.classList.remove('device-access-pending');
 
+// Keep the existing manifest and service worker available for users who
+// explicitly install the site, but never trigger an installation suggestion
+// during normal page load, refresh, or navigation.
+window.addEventListener('beforeinstallprompt', (event: Event) => {
+  event.preventDefault();
+});
+
 // Route content is mounted asynchronously. Keep the browser from restoring a
 // stale page position while the new route is being mounted.
 if ('scrollRestoration' in window.history) {
