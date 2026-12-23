@@ -68,18 +68,27 @@ function withStaticHeaders(response: Response, request: Request): Response {
 }
 
 function staticAssetRequest(request: Request): Request {
-  const url = new URL(request.url);
-  const pathname = url.pathname;
-  const isExtensionlessRoute = pathname !== '/' && !/\/[^/]*\.[^/]+$/.test(pathname);
-  if (!isExtensionlessRoute) return request;
-  url.pathname = `${pathname.replace(/\/?$/, '/') }index.html`;
-  return new Request(url, request);
+  // Let Workers Static Assets resolve route/index.html using the configured
+  // drop-trailing-slash HTML handling. Rewriting to index.html here causes the
+  // asset layer to redirect back to the folder URL before React can route it.
+  return request;
 }
 
 export default {
   async fetch(request: Request, env: CloudflareEnv): Promise<Response> {
-    const pathname = new URL(request.url).pathname.replace(/\/$/, '') || '/';
-    const handler = routes[pathname];
+    const url = new URL(request.url);
+    const host = url.hostname.toLowerCase();
+    const pathname = url.pathname;
+    const canonicalPath = pathname !== '/' && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
+    const isApi = pathname === '/api' || pathname.startsWith('/api/');
+    if (host === 'www.fastpointcab.in' || (!isApi && canonicalPath !== pathname)) {
+      const canonicalUrl = new URL(request.url);
+      if (host === 'www.fastpointcab.in') canonicalUrl.hostname = 'fastpointcab.in';
+      if (!isApi) canonicalUrl.pathname = canonicalPath || '/';
+      return Response.redirect(canonicalUrl.toString(), 308);
+    }
+    const normalizedPathname = canonicalPath || '/';
+    const handler = routes[normalizedPathname];
     if (handler) return runLegacy(handler, await toLegacyRequest(request), env);
     return withStaticHeaders(await env.ASSETS.fetch(staticAssetRequest(request)), request);
   },

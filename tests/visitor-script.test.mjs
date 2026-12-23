@@ -89,12 +89,30 @@ test('existing bookings and visitor tabs remain separate; dedup, flags, status a
   assert.equal(sheets.get('Google Ads Visitors').rows.length, 6);
   assert.equal(sheets.get('Normal Visitors').rows.length, 1);
   assert.equal(sheets.get('Suspicious Visitors').rows.length, 2);
+  const sameIp = '198.51.100.10';
+  for (let i = 0; i < 5; i++)
+    assert.equal(post({ action: 'visitorTrack', secret: properties.VISITOR_TRACKING_SECRET, visitId: randomUUID(), device_id: randomUUID(), ip: sameIp, gclid: 'ip-click-' + i }).result, 'success');
+  assert.equal(sheets.get('Suspicious Visitors').rows.length, 3, 'same IP with different devices is suspicious');
+  const sameDevice = randomUUID();
+  for (let i = 0; i < 5; i++)
+    assert.equal(post({ action: 'visitorTrack', secret: properties.VISITOR_TRACKING_SECRET, visitId: randomUUID(), device_id: sameDevice, ip: '198.51.100.' + (20 + i), gclid: 'device-click-' + i }).result, 'success');
+  assert.equal(sheets.get('Suspicious Visitors').rows.length, 4, 'same device with different IPs is suspicious');
+  const paidRows = sheets.get('Google Ads Visitors').rows;
+  paidRows[1][0] = '2020-01-01 00:00:00';
+  const staleGclidIp = '198.51.100.30';
+  for (let i = 0; i < 5; i++)
+    assert.equal(post({ action: 'visitorTrack', secret: properties.VISITOR_TRACKING_SECRET, visitId: randomUUID(), device_id: randomUUID(), ip: staleGclidIp, gclid: i === 0 ? paidRows[1][5] : 'window-click-' + i }).result, 'success');
+  assert.equal(sheets.get('Suspicious Visitors').rows.length, 5, 'stale GCLIDs do not suppress current-window unique clicks');
+  const flagged = sheets.get('Suspicious Visitors').rows[5 - 1];
+  assert.match(flagged[17], /Repeated paid visits from IP|Repeated paid visits from Device ID/);
+  assert.equal(flagged[18], 5);
+  assert.match(flagged[19], /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/);
   const repeatDevice = randomUUID();
   for (let i = 0; i < 5; i++) post({ action: 'visitorTrack', secret: properties.VISITOR_TRACKING_SECRET, visitId: randomUUID(), device_id: repeatDevice, ip: '198.51.100.4', gclid: 'one-click' });
-  assert.equal(sheets.get('Suspicious Visitors').rows.length, 2, 'one GCLID is one observed click');
+  assert.equal(sheets.get('Suspicious Visitors').rows.length, 5, 'one GCLID is one observed click');
   const braidDevice = randomUUID();
   for (let i = 0; i < 5; i++) post({ action: 'visitorTrack', secret: properties.VISITOR_TRACKING_SECRET, visitId: randomUUID(), device_id: braidDevice, ip: '198.51.100.5', gbraid: 'shared-braid' });
-  assert.equal(sheets.get('Suspicious Visitors').rows.length, 3, 'GBRAID is not assumed unique');
+  assert.equal(sheets.get('Suspicious Visitors').rows.length, 6, 'GBRAID is not assumed unique');
   assert.equal(sheets.get('All Visitors').rows[1][14], 'https://fastpointcab.in/');
   const update = (bookingStatus) => post({ action: 'visitorStatus', secret: properties.VISITOR_TRACKING_SECRET, visitId: visits[4], device_id: device, bookingStatus });
   assert.equal(update('Booked').result, 'success');
@@ -103,6 +121,6 @@ test('existing bookings and visitor tabs remain separate; dedup, flags, status a
     assert.equal(sheets.get(name).rows.find((row) => row[1] === visits[4])[16], 'Booked');
   sheets.get('All Visitors').rows[1][0] = '2020-01-01 00:00:00';
   context.cleanupVisitorTracking();
-  assert.equal(sheets.get('All Visitors').rows.length, 15);
+  assert.equal(sheets.get('All Visitors').rows.length, 30);
   assert.equal(booking.rows.length, 3);
 });

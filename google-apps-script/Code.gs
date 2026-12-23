@@ -256,21 +256,20 @@ function checkSuspicious_(row) {
   var now = Date.now();
   var paidSheet = sheet_('Google Ads Visitors');
   var rows = paidRowsInWindow_(paidSheet, now);
-  var firstGclidRows = {};
+  // GCLID uniqueness is evaluated only within the retained 10-minute window.
+  // Searching the whole sheet makes an older occurrence suppress a valid
+  // current-window click and can prevent the suspicious flag from being saved.
+  var seenGclids = {};
   var ipVisits = {}, deviceVisits = {};
   rows.forEach(function(candidate) {
     var id = String(candidate[1]);
-    var gclid = String(candidate[5]);
+    var gclid = String(candidate[5]).trim();
     if (candidate[2] !== row[2] && candidate[3] !== row[3]) return;
     // Only the first retained row for a GCLID counts as an observed click.
     // GBRAID and WBRAID are not treated as unique click identifiers.
     if (gclid) {
-      if (!Object.prototype.hasOwnProperty.call(firstGclidRows, gclid)) {
-        var found = paidSheet.getRange(2, 6, paidSheet.getLastRow() - 1, 1)
-          .createTextFinder(gclid).matchEntireCell(true).findNext();
-        firstGclidRows[gclid] = found ? found.getRow() : 0;
-      }
-      if (firstGclidRows[gclid] !== candidate._row) return;
+      if (Object.prototype.hasOwnProperty.call(seenGclids, gclid)) return;
+      seenGclids[gclid] = true;
     }
     if (candidate[2] === row[2]) ipVisits[id] = true;
     if (candidate[3] === row[3]) deviceVisits[id] = true;
