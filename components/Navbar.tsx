@@ -61,7 +61,9 @@ export const Navbar: React.FC = () => {
   };
 
   return (
-    <nav className={`${isOpen ? 'fixed inset-0 z-[100] h-[100dvh] overflow-y-auto bg-white' : 'sticky top-0 z-40 bg-white/95 backdrop-blur-xl'} w-full border-b border-slate-50 transition-all`}>
+    <>
+      <div aria-hidden="true" className="h-[calc(80px+env(safe-area-inset-top,0px))]" />
+      <nav className={`${isOpen ? 'fixed inset-0 z-[100] h-[100dvh] overflow-y-auto bg-white' : 'fixed left-0 top-0 z-40 w-full bg-white/95 backdrop-blur-xl'} max-md:pt-[env(safe-area-inset-top,0px)] w-full border-b border-slate-50 transition-all`}>
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-20">
           
@@ -162,6 +164,7 @@ export const Navbar: React.FC = () => {
           </div>
         </div>
       )}
-    </nav>
+      </nav>
+    </>
   );
 };

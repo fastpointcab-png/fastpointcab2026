@@ -111,24 +111,24 @@ export const Home: React.FC<{ onBookingMapChange?: (active: boolean) => void }> 
   return (
     <div className="flex flex-col w-full overflow-hidden bg-white  transition-colors">
       {/* Hero Section */}
-       <section className="relative md:min-h-[50vh] lg:min-h-[85vh] flex items-start lg:items-center bg-white overflow-hidden pt-5 pb-4 md:pb-10 lg:py-0">
+       <section className="relative min-[600px]:min-h-0 xl:min-h-[85vh] flex items-start min-[600px]:items-center bg-white overflow-hidden pt-5 pb-4 min-[600px]:py-8 xl:py-0">
         <div className="absolute inset-0 z-0">
           <div className="absolute top-[-5%] right-[-5%] w-[600px] h-[600px] bg-brand-yellow/5 rounded-full blur-[120px]"></div>
           <div className="absolute bottom-[-10%] left-[-5%] w-[400px] h-[400px] bg-slate-50  rounded-full blur-[100px]"></div>
         </div>
 
-        <div className="relative z-10 container mx-auto px-4 lg:px-12">
-          <div className="grid lg:grid-cols-2 gap-16 items-center">
-            <div className="hidden lg:flex flex-col space-y-10 text-center lg:text-left order-2 lg:order-1">
-              <div className="inline-flex items-center gap-2 px-4 py-2 bg-slate-50  border border-slate-100  rounded-lg w-fit mx-auto lg:mx-0 shadow-sm">
+        <div className="relative z-10 container mx-auto px-4 min-[600px]:px-6 lg:px-12">
+          <div className="grid min-[600px]:grid-cols-2 gap-6 min-[600px]:gap-8 xl:gap-16 items-center">
+            <div className="hidden min-[600px]:flex flex-col space-y-6 xl:space-y-10 text-center min-[600px]:text-left order-1">
+              <div className="inline-flex items-center gap-2 px-4 py-2 bg-slate-50  border border-slate-100  rounded-lg w-fit mx-auto min-[600px]:mx-0 shadow-sm">
                 <span className="flex h-1.5 w-1.5 rounded-full bg-brand-yellow"></span>
                 <span className="text-slate-600  text-[10px] font-bold uppercase tracking-widest">FastPoint Cab</span>
               </div>
 
             <div className="space-y-4 md:space-y-6">
-  <h1 className={`text-3xl sm:text-4xl md:text-6xl lg:text-7xl font-extrabold text-slate-900 leading-tight md:leading-[1.1] tracking-tight ${language === 'ta' ? 'lg:text-[clamp(1.6rem,2.5vw,2.75rem)] lg:font-bold lg:leading-[1.15]' : ''}`}>
+  <h1 className={`text-3xl sm:text-4xl min-[600px]:text-5xl lg:text-6xl xl:text-7xl font-extrabold text-slate-900 leading-tight min-[600px]:leading-[1.1] tracking-tight ${language === 'ta' ? 'min-[600px]:text-[clamp(1.6rem,2.5vw,2.75rem)] min-[600px]:font-bold min-[600px]:leading-[1.15]' : ''}`}>
     {language === 'ta' ? (
-      <span translate="no" className="hidden lg:block max-w-full whitespace-normal">
+      <span translate="no" className="hidden min-[600px]:block max-w-full whitespace-normal">
         அருகிலேயே டாக்ஸி பதிவு<br />
         <span className="text-brand-yellow">கோயம்புத்தூர்</span>
       </span>
@@ -138,14 +138,14 @@ export const Home: React.FC<{ onBookingMapChange?: (active: boolean) => void }> 
     </>}
   </h1>
 
-  <p className="text-base sm:text-lg md:text-xl 
+  <p className="text-base sm:text-lg min-[600px]:text-lg xl:text-xl 
                 text-slate-500  
-                max-w-md md:max-w-lg leading-relaxed font-medium">
+                max-w-md min-[600px]:max-w-lg leading-relaxed font-medium">
     <Link to="/taxi-service-in-coimbatore" className="underline decoration-[#C81E38]/50 underline-offset-4">Reliable cab service in Coimbatore</Link>. Safe, clean, and always on time.
   </p>
 </div>
 
-              <div className="flex flex-col sm:flex-row items-center gap-6 justify-center lg:justify-start">
+              <div className="flex flex-col sm:flex-row items-center gap-6 justify-center min-[600px]:justify-start">
                 <div className="flex items-center gap-2.5 text-slate-900 ">
                   <CheckCircle className="text-brand-yellow" size={18} />
                   <span className="text-xs font-bold">No Hidden Charges</span>
@@ -157,7 +157,7 @@ export const Home: React.FC<{ onBookingMapChange?: (active: boolean) => void }> 
               </div>
             </div>
 
-           <div className="home-booking-form relative flex justify-center lg:justify-end order-1 lg:order-2 w-full lg:w-auto mt-0 lg:mt-0" id="book">
+           <div className="home-booking-form relative flex justify-center min-[600px]:justify-end order-1 min-[600px]:order-2 w-full min-[600px]:w-auto mt-0" id="book">
               <style>{`
                 @media (max-width: 767px) {
                   #book.home-booking-form > div:not(.fixed) [data-sheet-drag-surface="blank"] {
@@ -215,7 +215,7 @@ export const Home: React.FC<{ onBookingMapChange?: (active: boolean) => void }> 
             <div className="mx-auto mt-4 h-1 w-14 rounded-full bg-[#C81E38]"></div>
           </div>
 
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 md:gap-6 lg:grid-cols-4 lg:gap-5 xl:gap-6">
+          <div className="grid grid-cols-1 gap-5 min-[600px]:grid-cols-2 min-[600px]:gap-6 lg:grid-cols-4 lg:gap-5 xl:gap-6">
             {SERVICES_DATA.map((service, index) => {
               const accents = [
                 { shape: '#F2BBC5', shapeSoft: '#FDF3F5', dot: '#C81E38', border: '#F2BBC5' },
@@ -228,7 +228,7 @@ export const Home: React.FC<{ onBookingMapChange?: (active: boolean) => void }> 
               return (
                 <div
                   key={service.id}
-                  className="group relative isolate flex h-[410px] flex-col overflow-hidden rounded-[22px] border bg-white p-6 shadow-[0_16px_45px_rgba(15,23,42,0.06)] transition-all duration-300 ease-out hover:-translate-y-1.5 hover:shadow-[0_22px_55px_rgba(15,23,42,0.11)] sm:h-[400px] sm:p-7 xl:h-[410px] xl:p-8"
+                  className="group relative isolate flex h-[410px] flex-col overflow-hidden rounded-[22px] border bg-white p-6 shadow-[0_16px_45px_rgba(15,23,42,0.06)] transition-all duration-300 ease-out hover:-translate-y-1.5 hover:shadow-[0_22px_55px_rgba(15,23,42,0.11)] min-[600px]:h-auto min-[600px]:min-h-[410px] min-[600px]:p-7 xl:h-[410px] xl:p-8"
                   style={{ borderColor: accent.border }}
                 >
                   <div

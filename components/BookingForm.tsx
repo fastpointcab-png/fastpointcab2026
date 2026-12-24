@@ -2378,7 +2378,7 @@ const handleWhatsAppConfirm = () => {
       transition-all duration-500 relative
       ${isMapActive 
         ? 'fixed inset-0 w-full max-w-full overflow-hidden md:relative md:w-full md:max-w-3xl md:min-h-[500px] pointer-events-auto bg-slate-50  md:bg-white  md:p-5 md:rounded-[2.5rem] shadow-none md:shadow-2xl md:border md:border-slate-100  mx-auto flex flex-col md:flex-row gap-5 z-[80]' 
-        : 'w-full max-w-lg md:max-w-sm bg-transparent md:bg-white  border-none md:border md:border-slate-105  shadow-none md:shadow-2xl p-0 md:p-5 pb-0 md:pb-6 rounded-none md:rounded-3xl mx-auto'
+        : 'w-full max-w-lg min-[600px]:max-w-sm bg-transparent min-[600px]:bg-white  border-none min-[600px]:border min-[600px]:border-slate-105  shadow-none min-[600px]:shadow-2xl p-0 min-[600px]:p-5 pb-0 min-[600px]:pb-6 rounded-none min-[600px]:rounded-3xl mx-auto'
       }
     `}>
       {isMapActive && (
@@ -2473,7 +2473,7 @@ const handleWhatsAppConfirm = () => {
         )}
 
         {step === 1 && !isMapActive && (
-          <div className="flex flex-col text-left space-y-2 mb-3 select-none px-1 lg:hidden">
+          <div className="flex flex-col text-left space-y-2 mb-3 select-none px-1 min-[600px]:hidden">
             {/* Display Headings */}
             <div className="space-y-1">
               <h1 className={`text-3xl font-extrabold text-slate-900 leading-[1.1] tracking-tight ${language === 'ta' ? 'max-md:text-[clamp(15px,4.65vw,21px)] max-md:font-semibold max-md:leading-[33px] max-md:tracking-[-0.01em]' : ''}`}>
@@ -2514,7 +2514,7 @@ const handleWhatsAppConfirm = () => {
         ) : (
           <div
             data-sheet-android-drag-surface="header"
-            className={`justify-between items-center text-left mb-1 ${isMapActive && isMobileScreen ? 'min-h-[44px] pr-1' : ''} ${isMapActive && !isSheetExpanded ? 'hidden md:flex' : 'flex'} ${step === 1 && !isMapActive ? 'hidden lg:flex' : 'flex'} ${isMapActive && isAndroidBrowser ? 'touch-none' : ''}`}
+            className={`justify-between items-center text-left mb-1 ${isMapActive && isMobileScreen ? 'min-h-[44px] pr-1' : ''} ${isMapActive && !isSheetExpanded ? 'hidden md:flex' : 'flex'} ${step === 1 && !isMapActive ? 'hidden min-[600px]:flex' : 'flex'} ${isMapActive && isAndroidBrowser ? 'touch-none' : ''}`}
           >
             <h3 className={`${isMapActive && isMobileScreen ? 'min-w-0 flex-1 truncate text-left text-[13px] font-extrabold leading-5 tracking-[0.08em] pr-2' : 'text-left text-md tracking-tight font-black'} text-slate-900 uppercase`}>
               {step === 1 ? 'Enter Locations' : step === 2 ? 'Enter Mobile' : step === 3 ? 'Select Vehicle' : 'Trip Summary'}
