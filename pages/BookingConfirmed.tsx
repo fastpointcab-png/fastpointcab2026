@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { CheckCircle2, MessageCircle } from 'lucide-react';
 import { BookingDetails, TripType } from '../types';
 import { LanguageSwitch } from '../i18n';
+import { formatTime12Hour } from '../utils/time';
 
 export const BookingConfirmed: React.FC = () => {
   const location = useLocation();
@@ -20,7 +21,7 @@ export const BookingConfirmed: React.FC = () => {
       ? `*Package:* ${booking.localPackage || 'Not specified'}\n*Drop:* ${booking.drop || 'Not specified'}`
       : `*Drop:* ${booking.drop || 'Not specified'}${booking.tripType === TripType.ROUND_TRIP ? `\n*Days:* ${booking.numberOfDays || '1'}` : ''}`;
     const dateTimeStr = (booking.date || booking.time)
-      ? `*Date/Time:* ${booking.date || 'Not specified'} at ${booking.time || 'Not specified'}`
+      ? `*Date/Time:* ${booking.date || 'Not specified'} at ${booking.time ? formatTime12Hour(booking.time) : 'Not specified'}`
       : '*Date/Time:* Not specified';
     const customerName = (booking as BookingDetails & { name?: string }).name || 'Web Booking';
     const message =

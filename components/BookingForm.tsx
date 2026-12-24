@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useRef, useCallback, memo } from 'react';
 import { BookingDetails, VehicleType, TripType, FareBreakdown, PlaceData } from '../types';
-import { MapPin, User, Phone, Smartphone, Car, Calendar, Clock, ArrowRight, ArrowLeft, CheckCircle2, MessageCircle, Map as MapIcon, AlertTriangle, Repeat, Navigation, Package, X, ChevronUp, ChevronDown, Locate } from 'lucide-react';
+import { MapPin, User, Phone, Smartphone, Car, Calendar, Clock, ArrowRight, ArrowLeft, CheckCircle2, MessageCircle, Map as MapIcon, AlertTriangle, Repeat, Navigation, X, ChevronUp, ChevronDown, Locate, Plus, Minus } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { sendBookingEmail } from '../services/emailService';
 import { trackSuccessfulBookingConversion } from '../services/googleAdsConversion';
 import { ensureDeviceAccess } from './DeviceAccessGate';
 import { LanguageSwitch, localizedAlert, useLanguage } from '../i18n';
+import { formatTime12Hour } from '../utils/time';
 
 const OutstationSelectionIndicator = React.lazy(() => import('./OutstationSelectionIndicator').then((module) => ({ default: module.OutstationSelectionIndicator })));
 declare const google: any;
@@ -77,6 +78,14 @@ const loadGoogleMapsScript = (): Promise<void> => {
   return mapsLoadPromise;
 };
 const IST_TIME_ZONE = 'Asia/Kolkata';
+const PICKUP_MAP_PIN_URL = '/images/map-pin-green.svg';
+const DROP_MAP_PIN_URL = '/images/map-pin-red.svg';
+
+const createMapPinIcon = (url: string) => ({
+  url,
+  scaledSize: new google.maps.Size(28, 48),
+  anchor: new google.maps.Point(14, 48),
+});
 
 type IstDateTime = { date: string; time: string };
 
@@ -99,6 +108,13 @@ const formatIstDateTime = (timestamp: number): IstDateTime => {
     time: `${getIntlPart(parts, 'hour')}:${getIntlPart(parts, 'minute')}`,
   };
 };
+
+const IST_TIME_OPTIONS = Array.from({ length: 24 * 60 }, (_, minuteOfDay) => {
+  const hours = Math.floor(minuteOfDay / 60);
+  const minutes = minuteOfDay % 60;
+  const value = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
+  return { value, label: formatTime12Hour(value) };
+});
 
 
 const ONE_WAY_PRICING: Record<VehicleType, number> = {
@@ -510,6 +526,7 @@ const VEHICLE_CONFIG = [
     label: 'MINI / ANY SEDAN', 
     image: '/images/car_etios.svg', 
     capacity: 4,
+    passengerLabel: '4 Passengers',
     description: 'ANY SEDAN'
   },
   { 
@@ -517,6 +534,7 @@ const VEHICLE_CONFIG = [
     label: 'Sedan', 
     image: '/images/sedan.webp',
     capacity: 4,
+    passengerLabel: '4 Passengers',
     description: 'SEDAN'
   },
   { 
@@ -524,6 +542,7 @@ const VEHICLE_CONFIG = [
     label: 'SUV', 
     image: '/images/car_suv.svg', 
     capacity: 6,
+    passengerLabel: '6–7 Passengers',
     description: '6-7 MEMBERS'
   },
   { 
@@ -531,6 +550,7 @@ const VEHICLE_CONFIG = [
     label: 'Innova', 
     image: '/images/car_innova.svg', 
     capacity: 7,
+    passengerLabel: '7 Passengers',
     description: 'INNOVA'
   },
   { 
@@ -538,6 +558,7 @@ const VEHICLE_CONFIG = [
     label: 'Traveller', 
     image: '/images/tempo travaller.webp',
     capacity: 12,
+    passengerLabel: '12–18 Passengers',
     description: '(12-18 seats)'
   },
   { 
@@ -545,6 +566,7 @@ const VEHICLE_CONFIG = [
     label: 'Tourist Bus', 
     image: '/images/bus.webp',
     capacity: 40,
+    passengerLabel: '20–55 Passengers',
     description: '(20-55 seats)'
   },
   { 
@@ -552,7 +574,8 @@ const VEHICLE_CONFIG = [
     label: 'Custom', 
     image: '', 
     capacity: 'Any',
-    description: 'Any types of vehicle available'
+    passengerLabel: '',
+    description: 'Any type of vehicle available'
   },
 ];
 
@@ -1122,6 +1145,7 @@ export const BookingForm: React.FC<{ forceMapActive?: boolean; onMapBack?: () =>
         sheetRef.current.style.transform = `translateY(${offset}px)`;
       }
     }
+    scheduleMapCameraAdjustment();
   };
 
   const finishSheetGesture = (position: SheetPosition, e: React.PointerEvent<HTMLDivElement>) => {
@@ -1163,6 +1187,7 @@ export const BookingForm: React.FC<{ forceMapActive?: boolean; onMapBack?: () =>
         sheetRef.current.style.transition = '';
       }
     }, 320);
+    scheduleSettledMapCameraAdjustment();
   };
 
   const handleSheetPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -1233,11 +1258,10 @@ export const BookingForm: React.FC<{ forceMapActive?: boolean; onMapBack?: () =>
   const getTomorrowDate = () => {
     if (!indiaToday) return '';
     const parts = indiaToday.split('-');
-    const dt = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
-    dt.setDate(dt.getDate() + 1);
-    const y = dt.getFullYear();
-    const m = String(dt.getMonth() + 1).padStart(2, '0');
-    const d = String(dt.getDate()).padStart(2, '0');
+    const dt = new Date(Date.UTC(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10) + 1));
+    const y = dt.getUTCFullYear();
+    const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+    const d = String(dt.getUTCDate()).padStart(2, '0');
     return `${y}-${m}-${d}`;
   };
   const tomorrowStr = getTomorrowDate();
@@ -1272,6 +1296,7 @@ export const BookingForm: React.FC<{ forceMapActive?: boolean; onMapBack?: () =>
   const phoneInputRef = useRef<HTMLInputElement>(null);
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [fareTermsExpanded, setFareTermsExpanded] = useState(false);
   const [whatsappFallback, setWhatsappFallback] = useState<{ url: string; message: string } | null>(null);
   const whatsappFallbackBookingRef = useRef<string | null>(null);
 
@@ -1352,6 +1377,21 @@ export const BookingForm: React.FC<{ forceMapActive?: boolean; onMapBack?: () =>
     setFormData(prev => ({ ...prev, leadId: sessionLeadId.current }));
   }, []);
 
+  const refreshFromAuthoritativeClock = useCallback(() => {
+    const clock = authoritativeClockRef.current;
+    if (!clock) return false;
+
+    const timestamp = clock.timestamp + (performance.now() - clock.receivedAt);
+    const { date, time } = formatIstDateTime(timestamp);
+    setIndiaToday(date);
+    setFormData(prev => ({
+      ...prev,
+      date: manualDateRef.current ? prev.date : date,
+      time: manualTimeRef.current ? prev.time : time,
+    }));
+    return true;
+  }, []);
+
   const syncAuthoritativeTime = useCallback(async () => {
     setServerTimeStatus('loading');
     setServerTimeError('');
@@ -1370,27 +1410,26 @@ export const BookingForm: React.FC<{ forceMapActive?: boolean; onMapBack?: () =>
       // remains independent of the device wall clock after the response arrives.
       const midpointTimestamp = serverTimestamp + (receivedAt - requestStartedAt) / 2;
       authoritativeClockRef.current = { timestamp: midpointTimestamp, receivedAt };
-      const { date, time } = formatIstDateTime(midpointTimestamp);
-
-      setIndiaToday(date);
-      setFormData(prev => ({
-        ...prev,
-        date: manualDateRef.current ? prev.date : date,
-        time: manualTimeRef.current ? prev.time : time,
-      }));
+      refreshFromAuthoritativeClock();
       setServerTimeStatus('ready');
     } catch (error) {
-      authoritativeClockRef.current = null;
-      setServerTimeStatus('error');
+      // Keep the last trusted clock and its monotonic progression when the
+      // endpoint is temporarily unavailable. A first-load failure remains a
+      // blocking error rather than falling back to the device clock.
+      setServerTimeStatus(authoritativeClockRef.current ? 'ready' : 'error');
       setServerTimeError('Official IST time could not be loaded. Please retry before continuing.');
       console.error('Authoritative time sync failed:', error);
     }
-  }, []);
+  }, [refreshFromAuthoritativeClock]);
 
   useEffect(() => {
     let idleId: number | undefined;
     let timeoutId: ReturnType<typeof globalThis.setTimeout> | undefined;
+    const refreshDisplay = () => { refreshFromAuthoritativeClock(); };
     const sync = () => { void syncAuthoritativeTime(); };
+    const resume = () => {
+      if (document.visibilityState !== 'hidden') sync();
+    };
 
     if ('requestIdleCallback' in window) {
       idleId = window.requestIdleCallback(sync, { timeout: 2000 });
@@ -1398,13 +1437,22 @@ export const BookingForm: React.FC<{ forceMapActive?: boolean; onMapBack?: () =>
       timeoutId = globalThis.setTimeout(sync, 0);
     }
 
+    const displayTimer = window.setInterval(refreshDisplay, 15_000);
+    window.addEventListener('focus', resume);
+    window.addEventListener('pageshow', resume);
+    document.addEventListener('visibilitychange', resume);
+
     return () => {
       if (idleId !== undefined && 'cancelIdleCallback' in window) {
         window.cancelIdleCallback(idleId);
       }
       if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+      window.clearInterval(displayTimer);
+      window.removeEventListener('focus', resume);
+      window.removeEventListener('pageshow', resume);
+      document.removeEventListener('visibilitychange', resume);
     };
-  }, [syncAuthoritativeTime]);
+  }, [refreshFromAuthoritativeClock, syncAuthoritativeTime]);
 
   // 🔥 Google Autocomplete Light Theme Injection
 useEffect(() => {
@@ -1576,7 +1624,7 @@ style.innerHTML = `
       directionsRenderer.current = new google.maps.DirectionsRenderer({
         map: mapInstance.current,
         polylineOptions: { strokeColor: "#C81E38", strokeWeight: 6, strokeOpacity: 0.95 },
-        suppressMarkers: false,
+        suppressMarkers: true,
         preserveViewport: true
       });
       setMapReady(true);
@@ -1593,15 +1641,86 @@ style.innerHTML = `
   }, [googleLoaded, mapNode]);
 
   const pickupMarker = useRef<any>(null);
+  const dropMarker = useRef<any>(null);
+  const routeBoundsRef = useRef<any>(null);
+  const lastVisibleMapBottomRef = useRef<number | null>(null);
+  const mapCameraFrameRef = useRef<number | null>(null);
+  const mapCameraSettleTimerRef = useRef<number | null>(null);
+
+  const clearMapMarkers = () => {
+    if (pickupMarker.current) {
+      pickupMarker.current.setMap(null);
+      pickupMarker.current = null;
+    }
+    if (dropMarker.current) {
+      dropMarker.current.setMap(null);
+      dropMarker.current = null;
+    }
+  };
+
+  const getVisibleMapPadding = () => {
+    const mapElement = mapNode;
+    const sheetElement = sheetRef.current;
+    if (!mapElement || !sheetElement) return null;
+
+    const mapRect = mapElement.getBoundingClientRect();
+    const sheetRect = sheetElement.getBoundingClientRect();
+    const visibleBottom = Math.min(mapRect.bottom, sheetRect.top);
+    const coveredBottom = Math.max(0, mapRect.bottom - visibleBottom);
+
+    return {
+      visibleBottom,
+      padding: {
+        top: Math.max(80, mapRect.top + 24),
+        right: 24,
+        bottom: coveredBottom + 24,
+        left: 24,
+      },
+    };
+  };
+
+  const scheduleMapCameraAdjustment = useCallback((fitRoute = false) => {
+    if (!isMobileScreen || !mapInstance.current) return;
+    if (mapCameraFrameRef.current !== null) return;
+
+    mapCameraFrameRef.current = window.requestAnimationFrame(() => {
+      mapCameraFrameRef.current = null;
+      const visibleMap = getVisibleMapPadding();
+      if (!visibleMap || !mapInstance.current) return;
+
+      const previousBottom = lastVisibleMapBottomRef.current;
+      lastVisibleMapBottomRef.current = visibleMap.visibleBottom;
+
+      if (fitRoute && routeBoundsRef.current) {
+        mapInstance.current.fitBounds(routeBoundsRef.current, visibleMap.padding);
+        return;
+      }
+
+      if (previousBottom !== null) {
+        const visibleBottomDelta = visibleMap.visibleBottom - previousBottom;
+        if (Math.abs(visibleBottomDelta) > 1) {
+          mapInstance.current.panBy(0, -visibleBottomDelta / 2);
+        }
+      }
+    });
+  }, [isMobileScreen, mapNode]);
+
+  const scheduleSettledMapCameraAdjustment = useCallback(() => {
+    if (mapCameraSettleTimerRef.current !== null) {
+      window.clearTimeout(mapCameraSettleTimerRef.current);
+    }
+    mapCameraSettleTimerRef.current = window.setTimeout(() => {
+      mapCameraSettleTimerRef.current = null;
+      scheduleMapCameraAdjustment(true);
+    }, 340);
+  }, [scheduleMapCameraAdjustment]);
 
   const updateMapRoute = useCallback((originStr: string, destinationStr: string, pickupData?: PlaceData, dropData?: PlaceData) => {
     if (!googleLoaded || !originStr || !directionsRenderer.current) return;
 
     // Clear previous marker if any
-    if (pickupMarker.current) {
-      pickupMarker.current.setMap(null);
-      pickupMarker.current = null;
-    }
+    clearMapMarkers();
+    routeBoundsRef.current = null;
 
     const hasPickupCoords = typeof pickupData?.lat === 'number' && typeof pickupData?.lng === 'number';
     const hasDropCoords = typeof dropData?.lat === 'number' && typeof dropData?.lng === 'number';
@@ -1620,6 +1739,8 @@ style.innerHTML = `
             position,
             map: mapInstance.current,
             title: 'Pickup Location',
+            icon: createMapPinIcon(PICKUP_MAP_PIN_URL),
+            zIndex: 1000,
             animation: (window as any).google.maps.Animation.DROP
           });
           
@@ -1654,10 +1775,7 @@ style.innerHTML = `
     }
 
     // Normal routing
-    if (pickupMarker.current) {
-      pickupMarker.current.setMap(null);
-      pickupMarker.current = null;
-    }
+    clearMapMarkers();
 
     const origin = hasPickupCoords ? { lat: pickupData!.lat, lng: pickupData!.lng } : originStr;
     const destination = hasDropCoords ? { lat: dropData!.lat, lng: dropData!.lng } : destinationStr;
@@ -1668,17 +1786,36 @@ style.innerHTML = `
         if (status === 'OK') {
           directionsRenderer.current.setDirections(result);
           setMapError(null);
+          routeBoundsRef.current = result.routes?.[0]?.bounds || null;
+
+          const routeLeg = result.routes?.[0]?.legs?.[0];
+          const pickupPosition = hasPickupCoords
+            ? { lat: pickupData!.lat, lng: pickupData!.lng }
+            : routeLeg?.start_location;
+          const dropPosition = hasDropCoords
+            ? { lat: dropData!.lat, lng: dropData!.lng }
+            : routeLeg?.end_location;
+
+          if (mapInstance.current && pickupPosition && dropPosition) {
+            pickupMarker.current = new google.maps.Marker({
+              position: pickupPosition,
+              map: mapInstance.current,
+              title: 'Pickup Location',
+              icon: createMapPinIcon(PICKUP_MAP_PIN_URL),
+              zIndex: 1000,
+            });
+            dropMarker.current = new google.maps.Marker({
+              position: dropPosition,
+              map: mapInstance.current,
+              title: 'Drop Location',
+              icon: createMapPinIcon(DROP_MAP_PIN_URL),
+              zIndex: 1000,
+            });
+          }
 
           if (mapInstance.current && result.routes && result.routes[0]) {
-            const isMobile = window.innerWidth < 768;
-            if (isMobile) {
-              const bottomPadding = Math.floor(window.innerHeight * 0.58);
-              mapInstance.current.fitBounds(result.routes[0].bounds, {
-                top: 80,
-                bottom: bottomPadding,
-                left: 30,
-                right: 30
-              });
+            if (isMobileScreen) {
+              scheduleMapCameraAdjustment(true);
             } else {
               mapInstance.current.fitBounds(result.routes[0].bounds, 40);
             }
@@ -1688,7 +1825,7 @@ style.innerHTML = `
         }
       }
     );
-  }, [googleLoaded, formData.tripType]);
+  }, [googleLoaded, formData.tripType, isMobileScreen, scheduleMapCameraAdjustment]);
 
   useEffect(() => {
     if (!googleLoaded) return;
@@ -1704,15 +1841,13 @@ style.innerHTML = `
         if (formData.pickup && (formData.tripType === TripTypeRental || formData.drop)) {
           updateMapRoute(formData.pickup, formData.drop, formData.pickupData, formData.dropData);
         } else {
+          routeBoundsRef.current = null;
           mapInstance.current.setCenter({ lat: 11.0168, lng: 76.9558 });
           mapInstance.current.setZoom(12);
           if (directionsRenderer.current) {
             directionsRenderer.current.setDirections({ routes: [] });
           }
-          if (pickupMarker.current) {
-            pickupMarker.current.setMap(null);
-            pickupMarker.current = null;
-          }
+          clearMapMarkers();
         }
       }
     }, 800); // 800ms debounce to prevent constant routing updates while typing
@@ -1866,6 +2001,14 @@ style.innerHTML = `
     if (name === 'date') manualDateRef.current = true;
     if (name === 'time') manualTimeRef.current = true;
     setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  const selectedLocalPackage = LOCAL_PACKAGES.find(pkg => pkg.id === formData.localPackage) || LOCAL_PACKAGES[0];
+  const selectedLocalPackageHours = Number(selectedLocalPackage.id.match(/^(\d+)hr/)?.[1]) || 1;
+  const setLocalPackageHours = (hours: number) => {
+    const packageOption = LOCAL_PACKAGES[hours - 1];
+    if (!packageOption) return;
+    setFormData(prev => ({ ...prev, localPackage: packageOption.id }));
   };
 
   const getDateTimeRequiredValidationError = () => {
@@ -2045,7 +2188,7 @@ style.innerHTML = `
       ? `*Package:* ${booking.localPackage || 'Not specified'}\n*Drop:* ${booking.drop || 'Not specified'}`
       : `*Drop:* ${booking.drop || 'Not specified'}${booking.tripType === TripType.ROUND_TRIP ? `\n*Days:* ${booking.numberOfDays || '1'}` : ''}`;
     const dateTime = (booking.date || booking.time)
-      ? `${booking.date || 'Not specified'} at ${booking.time || 'Not specified'}`
+      ? `${booking.date || 'Not specified'} at ${booking.time ? formatTime12Hour(booking.time) : 'Not specified'}`
       : 'Not specified';
     const message =
       `*NEW BOOKING REQUEST*\n` +
@@ -2168,7 +2311,7 @@ const handleWhatsAppConfirm = () => {
     : `*Drop:* ${formData.drop}${formData.tripType === TripType.ROUND_TRIP ? `%0A*Days:* ${formData.numberOfDays}` : ''}`;
 
   const dateTimeStr = (formData.date || formData.time)
-    ? `*Date/Time:* ${formData.date || 'Not specified'} at ${formData.time || 'Not specified'}`
+    ? `*Date/Time:* ${formData.date || 'Not specified'} at ${formData.time ? formatTime12Hour(formData.time) : 'Not specified'}`
     : '*Date/Time:* Not specified';
 
   const message =
@@ -2305,6 +2448,11 @@ const handleWhatsAppConfirm = () => {
     setSheetPosition(isMobileScreen && isMapActive && (step === 3 || step === 4) ? 'expanded' : 'half');
   }, [step, isMapActive, isMobileScreen]);
 
+  useEffect(() => {
+    if (!isMobileScreen || !isMapActive) return;
+    scheduleSettledMapCameraAdjustment();
+  }, [isMapActive, isMobileScreen, scheduleSettledMapCameraAdjustment, sheetPosition, step]);
+
   if (submitted) {
     return (
       <div className="text-center max-w-sm mx-auto animate-fade-in">
@@ -2329,6 +2477,8 @@ const handleWhatsAppConfirm = () => {
             const verifiedPhone = formData.phone;
             setSubmitted(false);      // go back to the form
             setStep(1);               // start from step 1
+            manualDateRef.current = false;
+            manualTimeRef.current = false;
             setFormData({             // reset all fields
               phone: verifiedPhone,
               pickup: '',
@@ -2516,7 +2666,7 @@ const handleWhatsAppConfirm = () => {
             data-sheet-android-drag-surface="header"
             className={`justify-between items-center text-left mb-1 ${isMapActive && isMobileScreen ? 'min-h-[44px] pr-1' : ''} ${isMapActive && !isSheetExpanded ? 'hidden md:flex' : 'flex'} ${step === 1 && !isMapActive ? 'hidden min-[600px]:flex' : 'flex'} ${isMapActive && isAndroidBrowser ? 'touch-none' : ''}`}
           >
-            <h3 className={`${isMapActive && isMobileScreen ? 'min-w-0 flex-1 truncate text-left text-[13px] font-extrabold leading-5 tracking-[0.08em] pr-2' : 'text-left text-md tracking-tight font-black'} text-slate-900 uppercase`}>
+            <h3 className={`${isMapActive && isMobileScreen ? 'min-w-0 flex-1 truncate text-left text-[14px] font-bold leading-5 tracking-tight pr-2' : 'text-left text-md tracking-tight font-black'} text-slate-900 uppercase`}>
               {step === 1 ? 'Enter Locations' : step === 2 ? 'Enter Mobile' : step === 3 ? 'Select Vehicle' : 'Trip Summary'}
             </h3>
             <div className="flex gap-1.5">
@@ -2575,13 +2725,18 @@ const handleWhatsAppConfirm = () => {
                   <div className={`${isMapActive && isMobileScreen ? 'p-2 rounded-xl bg-slate-50 border border-slate-100' : 'flex-1 px-3'} flex items-center gap-1.5 min-w-0 ${formData.tripType === TripType.ROUND_TRIP ? 'pr-3' : ''}`}>
                     <div className="flex-1 min-w-0">
                       <span className="block text-[8px] font-black text-slate-400  uppercase tracking-widest mb-0.5 truncate">Time</span>
-                      <input
-                        type="time"
+                      <select
                         name="time"
                         value={formData.time}
                         onChange={handleChange}
-                        className="w-full bg-transparent border-none p-0 focus:ring-0 text-[11px] sm:text-xs font-bold outline-none  cursor-pointer min-w-0"
-                      />
+                        aria-label="Booking time in IST"
+                        className="w-full bg-transparent border-none p-0 focus:ring-0 text-[11px] sm:text-xs font-bold outline-none appearance-none cursor-pointer min-w-0"
+                      >
+                        <option value="" disabled>Select time</option>
+                        {IST_TIME_OPTIONS.map(option => (
+                          <option key={option.value} value={option.value}>{option.label}</option>
+                        ))}
+                      </select>
                     </div>
                   </div>
 
@@ -2725,7 +2880,7 @@ const handleWhatsAppConfirm = () => {
                       tripType: newTripType, 
                       estimatedFare: '', 
                       distance: '',
-                      localPackage: ''
+                      localPackage: newTripType === TripTypeRental ? LOCAL_PACKAGES[0].id : ''
                     }));
                   }}
                   className={`
@@ -2862,24 +3017,110 @@ const handleWhatsAppConfirm = () => {
             )}
           </div>
 
-          {/* Local Package Select */}
+          {/* Rental Local Package Slider */}
           {formData.tripType === TripTypeRental && (
-            <div className="bg-slate-50  border border-slate-200/60  rounded-xl p-2 px-3 flex items-center gap-3 shadow-sm">
-              <Package size={14} className="text-[#C81E38]" />
-              <div className="flex-1">
-                <span className="block text-[8px] font-black text-slate-400  uppercase tracking-widest mb-0.5">Local Package</span>
-                <select
-                  name="localPackage"
-                  value={formData.localPackage}
-                  onChange={handleChange}
-                  className="w-full bg-transparent border-none p-0 focus:ring-0 text-xs font-bold outline-none  appearance-none cursor-pointer"
+            <div className="overflow-visible rounded-2xl border border-[#E5E7EB] bg-white px-3 py-2.5">
+              <span className="block text-[10px] font-medium uppercase tracking-wide text-slate-600">Local Package</span>
+              <div className="mt-1.5 flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  aria-label="Decrease rental package duration"
+                  disabled={selectedLocalPackageHours <= 1}
+                  onClick={() => setLocalPackageHours(selectedLocalPackageHours - 1)}
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full p-1 disabled:cursor-not-allowed"
                 >
-                  <option value="">Select Package</option>
-                  {LOCAL_PACKAGES.map(pkg => (
-                    <option key={pkg.id} value={pkg.id}>{pkg.label}</option>
-                  ))}
-                </select>
+                  <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#F3F4F6] text-black disabled:text-slate-300">
+                    <Minus size={18} strokeWidth={2.5} className={selectedLocalPackageHours <= 1 ? 'text-slate-400' : 'text-black'} />
+                  </span>
+                </button>
+                <div className="min-w-0 flex-1 text-center">
+                  <div className="text-[20px] font-bold leading-6 text-black">
+                    {selectedLocalPackageHours} {language === 'ta' ? 'மணி' : selectedLocalPackageHours === 1 ? 'Hour' : 'Hours'}
+                  </div>
+                  <div className="text-[11px] font-medium leading-4 text-slate-500">
+                    {selectedLocalPackageHours * 10} {language === 'ta' ? 'கி.மீ. சேர்க்கப்பட்டுள்ளது' : 'km included'}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Increase rental package duration"
+                  disabled={selectedLocalPackageHours >= 12}
+                  onClick={() => setLocalPackageHours(selectedLocalPackageHours + 1)}
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full p-1 disabled:cursor-not-allowed"
+                >
+                  <span className={`flex h-9 w-9 items-center justify-center rounded-full ${selectedLocalPackageHours >= 12 ? 'bg-[#F3F4F6] text-slate-400' : 'bg-[#C81035] text-white'}`}>
+                    <Plus size={18} strokeWidth={2.5} />
+                  </span>
+                </button>
               </div>
+              <div className="mt-1 min-h-[44px] overflow-visible px-0.5">
+                <input
+                  type="range"
+                  min="1"
+                  max="12"
+                  step="1"
+                  value={selectedLocalPackageHours}
+                  onChange={(e) => setLocalPackageHours(Number(e.target.value))}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  aria-label="Rental package duration in hours"
+                  className="rental-package-range h-11 w-full cursor-pointer touch-pan-x appearance-none overflow-visible bg-transparent"
+                  style={{ '--range-progress': `${((selectedLocalPackageHours - 1) / 11) * 100}%` } as React.CSSProperties}
+                />
+              </div>
+              <div className="-mt-1 grid grid-cols-12 px-0.5 text-[10px] leading-4">
+                {LOCAL_PACKAGES.map((pkg, index) => {
+                  const hour = index + 1;
+                  const isSelected = hour === selectedLocalPackageHours;
+                  return (
+                    <button
+                      key={pkg.id}
+                      type="button"
+                      onClick={() => setLocalPackageHours(hour)}
+                      className={`flex min-w-0 flex-col items-center gap-1 ${isSelected ? 'text-[#C81035]' : 'text-slate-400'}`}
+                      aria-label={`${hour} hour rental package`}
+                    >
+                      <span className={`h-1.5 w-px ${isSelected ? 'bg-[#C81035]' : 'bg-[#D1D5DB]'}`} />
+                      <span>{hour}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              <style>{`
+                .rental-package-range { --range-progress: 0%; }
+                .rental-package-range::-webkit-slider-runnable-track {
+                  height: 7px;
+                  border-radius: 9999px;
+                  background: linear-gradient(to right, #C81035 0 var(--range-progress), #E5E7EB var(--range-progress) 100%);
+                }
+                .rental-package-range::-moz-range-track {
+                  height: 7px;
+                  border-radius: 9999px;
+                  background: #E5E7EB;
+                }
+                .rental-package-range::-moz-range-progress {
+                  height: 7px;
+                  border-radius: 9999px;
+                  background: #C81035;
+                }
+                .rental-package-range::-webkit-slider-thumb {
+                  width: 24px;
+                  height: 24px;
+                  margin-top: -8.5px;
+                  border: 2px solid #C81035;
+                  border-radius: 9999px;
+                  background: #FFFFFF;
+                  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.18);
+                  -webkit-appearance: none;
+                }
+                .rental-package-range::-moz-range-thumb {
+                  width: 24px;
+                  height: 24px;
+                  border: 2px solid #C81035;
+                  border-radius: 9999px;
+                  background: #FFFFFF;
+                  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.18);
+                }
+              `}</style>
             </div>
           )}
 
@@ -2967,10 +3208,10 @@ const handleWhatsAppConfirm = () => {
                 >
                   {v.type === VehicleType.CUSTOM ? (
                     <div className="flex-1 min-w-0 text-left overflow-hidden">
-                      <span className="text-xs font-bold text-slate-900  uppercase block truncate leading-tight">
+                      <span className="text-sm font-bold text-slate-900 uppercase block truncate leading-tight">
                         {v.label}
                       </span>
-                      <span className="text-[10px] text-slate-400 font-semibold leading-tight">
+                      <span className="text-xs text-slate-600 font-medium leading-tight">
                         {v.description}
                       </span>
                     </div>
@@ -3005,16 +3246,12 @@ const handleWhatsAppConfirm = () => {
 
                   {/* Vehicle Info */}
                   <div className="flex-1 min-w-0 text-left overflow-hidden">
-                    <span className="text-xs font-bold text-slate-900  uppercase block truncate leading-tight">
+                    <span className="text-sm font-bold text-slate-900 uppercase block truncate leading-tight">
                       {v.label}
                     </span>
-                    <div className="flex items-center gap-2 mt-0.5 text-[10px]">
-                      <span className="text-slate-400  flex items-center gap-0.5 shrink-0">
-                        <User size={10} /> {v.capacity} 
-                      </span>
-                      <span className="min-w-0 text-slate-400  font-semibold truncate leading-tight">
-                        • {v.description}
-                      </span>
+                    <div className="mt-1 flex items-center gap-1.5 text-xs font-medium text-slate-600">
+                      <User size={14} strokeWidth={1.8} className="shrink-0" />
+                      <span className="truncate leading-tight">{v.passengerLabel}</span>
                     </div>
                   </div>
                     </>
@@ -3087,12 +3324,12 @@ const handleWhatsAppConfirm = () => {
                 ${isMobileSummary ? 'space-y-0' : 'space-y-4'}
               `}>
                 <div className={isMobileSummary ? 'pb-3 border-b border-slate-100' : ''}>
-                  <span className="text-[8px] font-black text-slate-400  uppercase tracking-widest block mb-0.5">Pickup</span>
-                  <p translate="no" className={`text-[10px] font-bold text-slate-900 leading-snug ${isMobileSummary ? 'line-clamp-2' : ''}`}>{formData.pickup}</p>
+                  <span className={`${isMobileSummary ? 'text-[10px] font-medium text-slate-600' : 'text-[8px] font-black text-slate-400'} uppercase tracking-widest block mb-0.5`}>Pickup</span>
+                  <p translate="no" className={`${isMobileSummary ? 'text-[12px] font-medium leading-[1.4] break-words' : 'text-[10px] font-bold leading-snug'} text-slate-900`}>{formData.pickup}</p>
                 </div>
                 <div className={isMobileSummary ? 'pt-3' : ''}>
-                  <span className="text-[8px] font-black text-slate-400  uppercase tracking-widest block mb-0.5">Destination</span>
-                  <p translate={formData.tripType === TripTypeRental ? undefined : 'no'} className={`text-[10px] font-bold text-slate-900 leading-snug ${isMobileSummary ? 'line-clamp-2' : ''}`}>
+                  <span className={`${isMobileSummary ? 'text-[10px] font-medium text-slate-600' : 'text-[8px] font-black text-slate-400'} uppercase tracking-widest block mb-0.5`}>Destination</span>
+                  <p translate={formData.tripType === TripTypeRental ? undefined : 'no'} className={`${isMobileSummary ? 'text-[12px] font-medium leading-[1.4] break-words' : 'text-[10px] font-bold leading-snug'} text-slate-900`}>
                     {formData.tripType === TripTypeRental
                       ? LOCAL_PACKAGES.find(p => p.id === formData.localPackage)?.label
                       : formData.drop}
@@ -3105,17 +3342,17 @@ const handleWhatsAppConfirm = () => {
           {isMobileSummary ? (
             <div className="grid grid-cols-3 gap-2 border-y border-slate-100 py-2">
               <div className="min-w-0">
-                <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest block mb-1">Departure</span>
-                <p className="text-[10px] font-bold text-slate-900 truncate">{formData.date}</p>
-                <p className="text-[10px] font-bold text-slate-500 truncate mt-0.5">{formData.time}</p>
+                <span className="text-[10px] font-medium text-slate-600 uppercase tracking-widest block mb-1">Departure</span>
+                <p className="text-[12px] font-normal text-slate-900 truncate">{formData.date}</p>
+                <p className="text-[12px] font-normal text-slate-900 truncate mt-0.5">{formatTime12Hour(formData.time)}</p>
               </div>
               <div className="min-w-0 border-l border-slate-100 pl-2">
-                <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest block mb-1">Vehicle</span>
-                <p className="text-[10px] font-bold text-slate-900 uppercase truncate">{formData.vehicleType}</p>
+                <span className="text-[10px] font-medium text-slate-600 uppercase tracking-widest block mb-1">Vehicle</span>
+                <p className="text-[12px] font-normal text-slate-900 uppercase truncate">{formData.vehicleType}</p>
               </div>
               <div className="min-w-0 border-l border-slate-100 pl-2">
-                <span className="text-[8px] font-black text-slate-400 uppercase tracking-widest block mb-1">Mobile</span>
-                <p className="text-[10px] font-bold text-slate-900 truncate">{formData.phone}</p>
+                <span className="text-[10px] font-medium text-slate-600 uppercase tracking-widest block mb-1">Mobile</span>
+                <p className="text-[12px] font-normal text-slate-900 truncate">{formData.phone}</p>
               </div>
             </div>
           ) : (
@@ -3128,7 +3365,7 @@ const handleWhatsAppConfirm = () => {
                 </div>
                 <div className="flex items-center gap-1.5 mt-1">
                   <Clock size={12} className="text-[#C81E38]" />
-                  <p className="text-[10px] font-bold text-slate-900">{formData.time}</p>
+                  <p className="text-[10px] font-bold text-slate-900">{formatTime12Hour(formData.time)}</p>
                 </div>
               </div>
               <div>
@@ -3149,23 +3386,30 @@ const handleWhatsAppConfirm = () => {
             ${isMobileSummary ? 'pt-0' : 'border-t border-slate-100 pt-4'}
           `}>
             <div>
-              <span className="text-[8px] font-black text-slate-400  uppercase tracking-widest block mb-0.5">Estimated Distance</span>
-              <span className="text-xs font-black text-[#C81E38]">{formData.distance}</span>
+              <span className={`${isMobileSummary ? 'text-[10px] font-medium text-slate-600' : 'text-[8px] font-black text-slate-400'} uppercase tracking-widest block mb-0.5`}>Estimated Distance</span>
+              <span className={`${isMobileSummary ? 'text-[14px]' : 'text-xs'} font-bold text-[#C81E38]`}>{formData.distance}</span>
             </div>
             <div className="text-right">
-              <span className="text-[8px] font-black text-slate-400  uppercase tracking-widest block mb-0.5">Estimated Fare</span>
-              <span className={`font-black text-slate-900 ${isMobileSummary ? 'text-lg' : 'text-2xl'}`}>{formData.estimatedFare}</span>
+              <span className={`${isMobileSummary ? 'text-[10px] font-medium text-slate-600' : 'text-[8px] font-black text-slate-400'} uppercase tracking-widest block mb-0.5`}>Estimated Fare</span>
+              <span className={`font-bold text-slate-900 ${isMobileSummary ? 'text-[20px]' : 'text-2xl'}`}>{formData.estimatedFare}</span>
             </div>
           </div>
 
-          <div className={`text-left
-            ${isMobileSummary ? 'pt-0' : 'border-t border-slate-100 pt-2.5 text-center'}
-          `}>
-            <p className={`font-black text-slate-400  uppercase tracking-widest
-              ${isMobileSummary ? 'text-[7px] leading-relaxed' : 'text-[9px]'}
-            `}>
-              * Tolls, permit, parking & other charges extra. T&C apply.
-            </p>
+          <div className={`text-left ${isMobileSummary ? 'pt-0' : 'border-t border-slate-100 pt-2.5'}`}>
+            <button
+              type="button"
+              aria-expanded={fareTermsExpanded}
+              onClick={() => setFareTermsExpanded(prev => !prev)}
+              className="inline-flex items-center gap-1 text-[11px] font-normal text-black underline underline-offset-2"
+            >
+              <span>View Details &amp; Terms</span>
+              {fareTermsExpanded ? <ChevronUp size={14} strokeWidth={2} /> : <ChevronDown size={14} strokeWidth={2} />}
+            </button>
+            {fareTermsExpanded && (
+              <div className={`mt-1 rounded-lg bg-[#F6F7F8] px-2 py-1.5 text-black font-normal leading-[1.4] ${language === 'ta' ? 'text-[11px]' : 'text-[10px]'}`}>
+                Estimated fare. Toll, permit, parking, out-of-city &amp; other charges extra. Final fare varies by distance &amp; charges. T&amp;C apply.
+              </div>
+            )}
           </div>
         </div>
 

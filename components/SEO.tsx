@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { SEO_PAGE_CANDIDATES } from '../data/seoPageCandidates';
 
-export const SITE_URL = 'https://www.fastpointcab.in';
+export const SITE_URL = 'https://fastpointcab.in';
 const LOGO_URL = `${SITE_URL}/images/taxi-icon-512.png`;
 
 type SeoRoute = 'home' | 'about' | 'fleet' | 'services' | 'contact' | 'urbania-rental' | 'taxi-service' | 'book-a-trip' | 'booking-confirmed';
@@ -9,7 +9,7 @@ type SeoRoute = 'home' | 'about' | 'fleet' | 'services' | 'contact' | 'urbania-r
 const routeSeo: Record<SeoRoute, { title: string; description: string; path: string; noindex?: boolean }> = {
   home: {
     title: 'Taxi Service in Coimbatore | FastPointCab',
-    description: 'Book FastPointCab for city taxi rides, airport transfers, outstation trips, and hourly rentals in Coimbatore.',
+    description: 'Book a taxi in Coimbatore with FastPointCab. Local rides, airport transfers, hourly rentals and outstation cabs. Book online or call us.',
     path: '/',
   },
   about: {
@@ -38,8 +38,8 @@ const routeSeo: Record<SeoRoute, { title: string; description: string; path: str
     path: '/urbania-rental',
   },
   'taxi-service': {
-    title: 'Taxi Service in Coimbatore | FastPointCab',
-    description: 'Book a Coimbatore taxi with FastPointCab for local rides, airport transfers, hourly rentals, outstation trips, and business travel.',
+    title: 'Coimbatore Taxi Services & Options | FastPointCab',
+    description: 'Compare FastPointCab taxi services in Coimbatore: local rides, airport transfers, hourly rentals and outstation trips. Review vehicle options and book online.',
     path: '/taxi-service-in-coimbatore',
   },
   'book-a-trip': {
@@ -100,7 +100,6 @@ const localBusiness = {
     '@type': 'PostalAddress',
     addressLocality: 'Coimbatore',
     addressRegion: 'Tamil Nadu',
-    postalCode: '641014',
     addressCountry: 'IN',
   },
   parentOrganization: { '@id': `${SITE_URL}/#organization` },

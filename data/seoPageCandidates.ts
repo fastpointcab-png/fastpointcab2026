@@ -1,3 +1,5 @@
+import { SEO_PRIORITY_CONTENT } from './seoPriorityContent';
+
 export type SeoPageCategory =
   | 'existing'
   | 'coimbatore-service'
@@ -55,12 +57,12 @@ const draft = (
 });
 
 const existingPages: SeoPageCandidate[] = [
-  published('/', 'Home', 'Taxi Service in Coimbatore | FastPointCab', 'Book FastPointCab for city taxi rides, airport transfers, outstation trips, and hourly rentals in Coimbatore.', 'Taxi Service in Coimbatore'),
+  published('/', 'Home', 'Taxi Service in Coimbatore | FastPointCab', 'Book a taxi in Coimbatore with FastPointCab. Local rides, airport transfers, hourly rentals and outstation cabs. Book online or call us.', 'Taxi Service in Coimbatore'),
   published('/about', 'About FastPointCab', 'About FastPointCab | Coimbatore Taxi Service', 'Learn about FastPointCab and our approach to dependable city, airport, and outstation taxi services in Coimbatore.', 'About FastPointCab'),
   published('/fleet', 'Taxi Fleet', 'Taxi Fleet in Coimbatore | FastPointCab', 'Explore FastPointCab vehicles for Coimbatore city rides, airport transfers, rentals, and outstation travel.', 'Taxi Fleet in Coimbatore'),
   published('/services', 'Taxi Services', 'Local, Airport & Outstation Taxi Services | FastPointCab', 'View FastPointCab taxi services in Coimbatore, including local rides, airport transfers, hourly rentals, and outstation trips.', 'Taxi Services in Coimbatore'),
   published('/contact', 'Contact FastPointCab', 'Contact FastPointCab | Coimbatore Taxi Booking', 'Contact FastPointCab for taxi booking, WhatsApp support, and reliable travel services in Coimbatore, Tamil Nadu.', 'Contact FastPointCab'),
-  published('/taxi-service-in-coimbatore', 'Taxi Service in Coimbatore', 'Taxi Service in Coimbatore | FastPointCab', 'Book a Coimbatore taxi with FastPointCab for local rides, airport transfers, hourly rentals, outstation trips, and business travel.', 'Taxi Service in Coimbatore'),
+  published('/taxi-service-in-coimbatore', 'Taxi Service in Coimbatore', 'Coimbatore Taxi Services & Options | FastPointCab', 'Compare FastPointCab taxi services in Coimbatore: local rides, airport transfers, hourly rentals and outstation trips. Review vehicle options and book online.', 'Coimbatore Taxi Services & Travel Options'),
 ];
 
 const coimbatoreServicePages = [
@@ -369,6 +371,11 @@ const finalBatchPaths = new Set([
 ]);
 
 for (const page of SEO_PAGE_CANDIDATES) {
+  const priorityContent = SEO_PRIORITY_CONTENT[page.path];
+  if (priorityContent) {
+    page.title = priorityContent.title;
+    page.description = priorityContent.description;
+  }
   if (firstBatchPaths.has(page.path) || secondBatchPaths.has(page.path) || thirdBatchPaths.has(page.path) || fourthBatchPaths.has(page.path) || finalBatchPaths.has(page.path)) {
     page.status = 'published';
     page.indexable = true;

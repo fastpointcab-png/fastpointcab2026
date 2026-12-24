@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /api/
 
-Sitemap: https://www.fastpointcab.in/sitemap.xml
+Sitemap: https://fastpointcab.in/sitemap.xml

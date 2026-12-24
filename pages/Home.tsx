@@ -133,7 +133,7 @@ export const Home: React.FC<{ onBookingMapChange?: (active: boolean) => void }> 
         <span className="text-brand-yellow">கோயம்புத்தூர்</span>
       </span>
     ) : <>
-      Nearby Taxi Booking<br />
+      Taxi Service in<br />
       <span className="text-brand-yellow">Coimbatore</span>
     </>}
   </h1>
@@ -141,7 +141,11 @@ export const Home: React.FC<{ onBookingMapChange?: (active: boolean) => void }> 
   <p className="text-base sm:text-lg min-[600px]:text-lg xl:text-xl 
                 text-slate-500  
                 max-w-md min-[600px]:max-w-lg leading-relaxed font-medium">
-    <Link to="/taxi-service-in-coimbatore" className="underline decoration-[#C81E38]/50 underline-offset-4">Reliable cab service in Coimbatore</Link>. Safe, clean, and always on time.
+    {language === 'ta' ? <>
+      கோயம்புத்தூரில் உள்ளூர் பயணம், விமான நிலையப் பயணம் அல்லது வெளியூர் பயணத்திற்கு டாக்ஸி முன்பதிவு செய்யுங்கள். <Link to="/local-taxi-coimbatore" className="underline decoration-[#C81E38]/50 underline-offset-4">உள்ளூர் டாக்ஸி</Link>, <Link to="/airport-taxi-coimbatore" className="underline decoration-[#C81E38]/50 underline-offset-4">விமான நிலைய டாக்ஸி</Link>, <Link to="/outstation-taxi-coimbatore" className="underline decoration-[#C81E38]/50 underline-offset-4">வெளியூர் டாக்ஸி</Link> சேவைகளைப் பார்க்கவும்.
+    </> : <>
+      Book a taxi for local rides, airport transfers and outstation trips. Explore our <Link to="/local-taxi-coimbatore" className="underline decoration-[#C81E38]/50 underline-offset-4">local taxis</Link>, <Link to="/airport-taxi-coimbatore" className="underline decoration-[#C81E38]/50 underline-offset-4">airport taxis</Link> and <Link to="/outstation-taxi-coimbatore" className="underline decoration-[#C81E38]/50 underline-offset-4">outstation taxis</Link>.
+    </>}
   </p>
 </div>
 

@@ -9,7 +9,7 @@ export const TaxiServiceCoimbatore: React.FC = () => {
       <div className="container mx-auto max-w-7xl px-4 sm:px-5 md:px-6 lg:px-8">
         <header className="max-w-4xl pb-10 pt-10 md:pb-14 md:pt-16">
           <p className="mb-3 text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#C81E38]">Coimbatore Taxi Booking</p>
-          <h1 className="text-4xl font-extrabold leading-tight tracking-[-0.035em] text-[#0B1733] md:text-6xl">Taxi Service in Coimbatore</h1>
+          <h1 className="text-4xl font-extrabold leading-tight tracking-[-0.035em] text-[#0B1733] md:text-6xl">Coimbatore Taxi Services &amp; Travel Options</h1>
           <p className="mt-5 max-w-2xl text-base font-medium leading-7 text-slate-600 md:text-lg">
             FastPointCab provides online taxi booking for local Coimbatore rides, airport transfers, hourly rentals, and outstation travel.
           </p>

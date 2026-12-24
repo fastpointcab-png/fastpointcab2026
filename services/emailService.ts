@@ -1,5 +1,6 @@
 import { BookingDetails } from '../types';
 import { currentVisitId } from './visitorTracking';
+import { formatTime12Hour } from '../utils/time';
 
 const getSafeErrorMessage = (value: unknown, fallback: string) => {
   if (typeof value === 'string' && value.trim()) return value;
@@ -23,30 +24,11 @@ export type BookingSubmissionResult = {
 export const sendBookingEmail = async (details: BookingDetails): Promise<boolean | BookingSubmissionResult> => {
   const url = details.isLead ? "/api/send-booking-email" : "/api/create-booking";
 
-  // Safely format schedule in 12-hour IST
-  let scheduleIST = "N/A";
-  try {
-    if (details.date && details.time) {
-      const parsedDate = new Date(`${details.date} ${details.time}`);
-      if (!isNaN(parsedDate.getTime())) {
-        scheduleIST = parsedDate.toLocaleString('en-IN', {
-          timeZone: 'Asia/Kolkata',
-          year: 'numeric',
-          month: '2-digit',
-          day: '2-digit',
-          hour: '2-digit',
-          minute: '2-digit',
-          hour12: true
-        });
-      } else {
-        scheduleIST = `${details.date} ${details.time}`;
-      }
-    } else if (details.date) {
-      scheduleIST = details.date;
-    }
-  } catch (e) {
-    scheduleIST = `${details.date || ''} ${details.time || ''}`.trim() || 'N/A';
-  }
+  // Booking date/time values are stored as IST wall-clock values. Format only
+  // the customer-facing text without applying a second timezone conversion.
+  const scheduleIST = details.date && details.time
+    ? `${details.date} ${formatTime12Hour(details.time)}`
+    : details.date || 'N/A';
 
   const phone = details.phone || 'N/A';
   const pickup = details.pickup || 'Not Provided';
@@ -78,7 +60,7 @@ Maps: ${details.drop ? `https://maps.google.com/?q=${encodeURIComponent(cleanDro
 *Trip Type:* ${tripType}${tripType === "Local" ? ` (Package: ${details.localPackage || "N/A"})` : ""}
 
 *Date:* ${details.date || "N/A"}
-*Time:* ${details.time || "N/A"}
+*Time:* ${details.time ? formatTime12Hour(details.time) : "N/A"}
 
 *Distance:* ${details.distance || "N/A"}
 

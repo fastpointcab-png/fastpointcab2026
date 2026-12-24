@@ -3,6 +3,7 @@ import { ArrowRight, BriefcaseBusiness, Check, Luggage, MapPin, Phone, Snowflake
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import { SEO_PAGE_CANDIDATES, SeoPageCandidate } from '../data/seoPageCandidates';
 import { getSeoRelatedLinks } from '../data/seoInternalLinks';
+import { SEO_PRIORITY_CONTENT } from '../data/seoPriorityContent';
 import { useLanguage } from '../i18n';
 import { getTamilSeoContent, localizeSeoLabel } from '../translations';
 
@@ -290,6 +291,8 @@ const airportNotes: Record<string, { overview: string; planning: string }> = {
 const areaName = (page: SeoPageCandidate) => page.label.replace(' Taxi Service', '');
 
 const getPageCopy = (page: SeoPageCandidate) => {
+  const priority = SEO_PRIORITY_CONTENT[page.path];
+  if (priority) return priority;
   if (page.category === 'area') {
     const area = areaName(page);
     return {
@@ -307,6 +310,8 @@ const getPageCopy = (page: SeoPageCandidate) => {
 };
 
 const getSectionCopy = (page: SeoPageCandidate, area: string) => {
+  const priority = SEO_PRIORITY_CONTENT[page.path];
+  if (priority) return { heading: priority.sectionHeading, description: priority.sectionDescription, question: `What should I provide for ${page.label.toLowerCase()}?`, answer: priority.planning };
   switch (page.category) {
     case 'area': return { heading: `Travel from ${area}`, description: `Use this page to prepare a pickup or drop involving ${area}, Coimbatore. Add an exact landmark, destination, and reachable mobile number so the request can be reviewed clearly.`, question: `What pickup details should I provide for ${area}?`, answer: `Include the area landmark or complete address, destination, requested date, and a phone number that can be reached for trip confirmation.` };
     case 'airport-route': return { heading: 'Plan this airport transfer', description: 'Airport requests are easier to review when the terminal, pickup or drop location, timing, and complete destination are included in the booking details.', question: 'What airport information should I include?', answer: 'Provide the terminal or airport pickup point, timing, destination, and passenger contact details before reviewing the trip summary.' };

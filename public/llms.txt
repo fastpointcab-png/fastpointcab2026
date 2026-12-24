@@ -4,12 +4,12 @@ FastPointCab provides taxi booking services in Coimbatore, Tamil Nadu, including
 
 ## Public pages
 
-- [Home](https://www.fastpointcab.in/)
-- [About FastPointCab](https://www.fastpointcab.in/about)
-- [Taxi fleet](https://www.fastpointcab.in/fleet)
-- [Taxi services](https://www.fastpointcab.in/services)
-- [Contact](https://www.fastpointcab.in/contact)
-- [Taxi service in Coimbatore](https://www.fastpointcab.in/taxi-service-in-coimbatore)
+- [Home](https://fastpointcab.in/)
+- [About FastPointCab](https://fastpointcab.in/about)
+- [Taxi fleet](https://fastpointcab.in/fleet)
+- [Taxi services](https://fastpointcab.in/services)
+- [Contact](https://fastpointcab.in/contact)
+- [Taxi service in Coimbatore](https://fastpointcab.in/taxi-service-in-coimbatore)
 
 ## Contact
 
