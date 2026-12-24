@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback, memo } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, memo } from 'react';
 import { BookingDetails, VehicleType, TripType, FareBreakdown, PlaceData } from '../types';
 import { MapPin, User, Phone, Smartphone, Car, Calendar, Clock, ArrowRight, ArrowLeft, CheckCircle2, MessageCircle, Map as MapIcon, AlertTriangle, Repeat, Navigation, X, ChevronUp, ChevronDown, Locate, Plus, Minus } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -1282,6 +1282,9 @@ export const BookingForm: React.FC<{ forceMapActive?: boolean; onMapBack?: () =>
     rawDistance: 0,
     estimatedFare: '',
   });
+  // The camera reads coordinates without subscribing to phone-number keystrokes.
+  const selectedMapLocationsRef = useRef<{ pickup?: PlaceData; drop?: PlaceData }>({});
+  selectedMapLocationsRef.current = { pickup: formData.pickupData, drop: formData.dropData };
 
   const authoritativeClockRef = useRef<{ timestamp: number; receivedAt: number } | null>(null);
   const manualDateRef = useRef(false);
@@ -1292,6 +1295,7 @@ export const BookingForm: React.FC<{ forceMapActive?: boolean; onMapBack?: () =>
   const [keyboardViewport, setKeyboardViewport] = useState<{ height: number; offsetTop: number } | null>(null);
   const keyboardVisibleRef = useRef(false);
   const layoutViewportHeightRef = useRef<number | null>(null);
+  const layoutViewportWidthRef = useRef<number | null>(null);
   const keyboardViewportFrameRef = useRef<number | null>(null);
   const phoneInputRef = useRef<HTMLInputElement>(null);
   const [submitted, setSubmitted] = useState(false);
@@ -1687,6 +1691,55 @@ style.innerHTML = `
       mapCameraFrameRef.current = null;
       const visibleMap = getVisibleMapPadding();
       if (!visibleMap || !mapInstance.current) return;
+
+      if (stepRef.current === 2 && fitRoute) {
+        if (keyboardVisibleRef.current || !mapNode || !sheetRef.current) return;
+        const mapRect = mapNode.getBoundingClientRect();
+        const sheetRect = sheetRef.current.getBoundingClientRect();
+        const viewport = window.visualViewport;
+        const visibleTop = Math.max(mapRect.top, viewport?.offsetTop || 0);
+        const visibleBottom = Math.min(mapRect.bottom, sheetRect.top, (viewport?.offsetTop || 0) + (viewport?.height || window.innerHeight));
+        const availableHeight = visibleBottom - visibleTop;
+        if (availableHeight < 120) return;
+
+        const selected = selectedMapLocationsRef.current;
+        const valid = (place?: PlaceData) => place && Number.isFinite(place.lat) && Number.isFinite(place.lng)
+          ? { lat: place.lat, lng: place.lng } : null;
+        const pickup = valid(selected.pickup) || pickupMarker.current?.getPosition?.();
+        const drop = valid(selected.drop) || dropMarker.current?.getPosition?.();
+        if (!pickup && !drop) return;
+
+        if (pickup && drop && availableHeight >= 180) {
+          const bounds = new google.maps.LatLngBounds();
+          bounds.extend(pickup);
+          bounds.extend(drop);
+          const routeBounds = routeBoundsRef.current;
+          if (routeBounds?.getNorthEast && routeBounds?.getSouthWest) {
+            const routeNE = routeBounds.getNorthEast();
+            const routeSW = routeBounds.getSouthWest();
+            const selectedNE = bounds.getNorthEast();
+            const selectedSW = bounds.getSouthWest();
+            const selectedLatSpan = selectedNE.lat() - selectedSW.lat();
+            const selectedLngSpan = selectedNE.lng() - selectedSW.lng();
+            if (routeNE.lat() - routeSW.lat() <= selectedLatSpan * 2.5 + 0.5 &&
+                routeNE.lng() - routeSW.lng() <= selectedLngSpan * 2.5 + 0.5) {
+              bounds.union(routeBounds);
+            }
+          }
+          mapInstance.current.fitBounds(bounds, {
+            top: Math.max(20, visibleTop - mapRect.top + 20),
+            right: 24,
+            bottom: Math.max(20, mapRect.bottom - visibleBottom + 20),
+            left: 24,
+          });
+        } else {
+          mapInstance.current.setCenter(pickup || drop);
+          mapInstance.current.setZoom(pickup && drop ? 13 : 15);
+          mapInstance.current.panBy(0, Math.round((mapRect.bottom - visibleBottom - (visibleTop - mapRect.top)) / 2));
+        }
+        lastVisibleMapBottomRef.current = visibleBottom;
+        return;
+      }
 
       const previousBottom = lastVisibleMapBottomRef.current;
       lastVisibleMapBottomRef.current = visibleMap.visibleBottom;
@@ -2341,76 +2394,89 @@ const handleWhatsAppConfirm = () => {
 
   const ensurePhoneInputVisible = useCallback(() => {
     const input = phoneInputRef.current;
-    const viewport = window.visualViewport;
     const scrollContainer = input?.closest<HTMLElement>('.app-scroll');
-    if (!input || !viewport || !scrollContainer) return;
+    if (!input || !scrollContainer) return;
 
-    const visibleTop = viewport.offsetTop + 12;
-    const visibleBottom = viewport.offsetTop + viewport.height - 16;
-    const inputRect = input.getBoundingClientRect();
-    const bottomOverlap = inputRect.bottom - visibleBottom;
-    const topOverlap = visibleTop - inputRect.top;
+    const visible = scrollContainer.getBoundingClientRect();
+    const inputRect = (input.closest('.phone-number-field') || input).getBoundingClientRect();
+    const bottomOverlap = inputRect.bottom + 8 - visible.bottom;
+    const topOverlap = visible.top + 8 - inputRect.top;
     const scrollDelta = bottomOverlap > 0
-      ? bottomOverlap + 12
+      ? bottomOverlap
       : topOverlap > 0
-        ? -(topOverlap + 12)
+        ? -topOverlap
         : 0;
 
     if (scrollDelta !== 0) {
-      scrollContainer.scrollBy({ top: scrollDelta, behavior: 'auto' });
+      scrollContainer.scrollTop += scrollDelta;
     }
   }, []);
 
   useEffect(() => {
     if (!isMobileScreen || !isMapActive || step !== 2) {
       keyboardVisibleRef.current = false;
-      layoutViewportHeightRef.current = null;
+      layoutViewportHeightRef.current = Math.max(window.innerHeight, window.visualViewport?.height || 0);
+      layoutViewportWidthRef.current = window.innerWidth;
       setIsKeyboardVisible(false);
       setKeyboardViewport(null);
       return;
     }
 
     const viewport = window.visualViewport;
-    if (!viewport) return;
+    layoutViewportHeightRef.current = Math.max(layoutViewportHeightRef.current || 0, window.innerHeight, document.documentElement.clientHeight, viewport?.height || 0);
+    layoutViewportWidthRef.current = window.innerWidth;
 
     const updateKeyboardViewport = () => {
       const layoutHeight = Math.max(window.innerHeight, document.documentElement.clientHeight);
-      if (!keyboardVisibleRef.current) {
+      if (layoutViewportWidthRef.current !== window.innerWidth) {
+        layoutViewportWidthRef.current = window.innerWidth;
         layoutViewportHeightRef.current = layoutHeight;
       }
-
+      const focused = phoneInputRef.current === document.activeElement;
+      const visibleHeight = viewport?.height || window.innerHeight;
       const baselineHeight = layoutViewportHeightRef.current || layoutHeight;
-      const keyboardOpen = phoneInputRef.current === document.activeElement && viewport.height < baselineHeight;
+      const keyboardOpen = focused && (baselineHeight - visibleHeight > 120 || (!viewport && keyboardVisibleRef.current));
+      if (!focused && !keyboardOpen) layoutViewportHeightRef.current = layoutHeight;
       keyboardVisibleRef.current = keyboardOpen;
       setIsKeyboardVisible(keyboardOpen);
-      setKeyboardViewport(keyboardOpen ? { height: viewport.height, offsetTop: viewport.offsetTop } : null);
+      setKeyboardViewport(keyboardOpen ? { height: visibleHeight, offsetTop: viewport?.offsetTop || 0 } : null);
 
       if (keyboardViewportFrameRef.current !== null) {
         window.cancelAnimationFrame(keyboardViewportFrameRef.current);
       }
       if (keyboardOpen) {
         keyboardViewportFrameRef.current = window.requestAnimationFrame(() => {
-          keyboardViewportFrameRef.current = null;
-          ensurePhoneInputVisible();
+          keyboardViewportFrameRef.current = window.requestAnimationFrame(() => {
+            keyboardViewportFrameRef.current = null;
+            ensurePhoneInputVisible();
+          });
         });
       }
     };
 
     updateKeyboardViewport();
-    viewport.addEventListener('resize', updateKeyboardViewport);
-    viewport.addEventListener('scroll', updateKeyboardViewport);
+    viewport?.addEventListener('resize', updateKeyboardViewport);
+    viewport?.addEventListener('scroll', updateKeyboardViewport);
     window.addEventListener('resize', updateKeyboardViewport);
+    window.addEventListener('orientationchange', updateKeyboardViewport);
 
     return () => {
-      viewport.removeEventListener('resize', updateKeyboardViewport);
-      viewport.removeEventListener('scroll', updateKeyboardViewport);
+      viewport?.removeEventListener('resize', updateKeyboardViewport);
+      viewport?.removeEventListener('scroll', updateKeyboardViewport);
       window.removeEventListener('resize', updateKeyboardViewport);
+      window.removeEventListener('orientationchange', updateKeyboardViewport);
       if (keyboardViewportFrameRef.current !== null) {
         window.cancelAnimationFrame(keyboardViewportFrameRef.current);
         keyboardViewportFrameRef.current = null;
       }
     };
   }, [ensurePhoneInputVisible, isMapActive, isMobileScreen, step]);
+
+  useLayoutEffect(() => {
+    if (!isMobileScreen || !isMapActive || step !== 2 || !isKeyboardVisible) return;
+    const frame = window.requestAnimationFrame(ensurePhoneInputVisible);
+    return () => window.cancelAnimationFrame(frame);
+  }, [ensurePhoneInputVisible, isKeyboardVisible, isMapActive, isMobileScreen, keyboardViewport?.height, keyboardViewport?.offsetTop, step]);
 
   useEffect(() => {
     if (isMapActive) {
@@ -2451,7 +2517,24 @@ const handleWhatsAppConfirm = () => {
   useEffect(() => {
     if (!isMobileScreen || !isMapActive) return;
     scheduleSettledMapCameraAdjustment();
-  }, [isMapActive, isMobileScreen, scheduleSettledMapCameraAdjustment, sheetPosition, step]);
+  }, [isMapActive, isMobileScreen, isKeyboardVisible, scheduleSettledMapCameraAdjustment, sheetPosition, step]);
+
+  useEffect(() => {
+    if (!isMobileScreen || !isMapActive || step !== 2) return;
+    const adjustAfterResize = () => {
+      if (!keyboardVisibleRef.current) scheduleSettledMapCameraAdjustment();
+    };
+    window.addEventListener('resize', adjustAfterResize);
+    window.addEventListener('orientationchange', adjustAfterResize);
+    window.visualViewport?.addEventListener('resize', adjustAfterResize);
+    return () => {
+      window.removeEventListener('resize', adjustAfterResize);
+      window.removeEventListener('orientationchange', adjustAfterResize);
+      window.visualViewport?.removeEventListener('resize', adjustAfterResize);
+    };
+  }, [isMapActive, isMobileScreen, scheduleSettledMapCameraAdjustment, step]);
+
+  const compactPhoneKeyboard = isMobileScreen && step === 2 && isKeyboardVisible && (keyboardViewport?.height || 0) < 320;
 
   if (submitted) {
     return (
@@ -2530,9 +2613,9 @@ const handleWhatsAppConfirm = () => {
         ? 'fixed inset-0 w-full max-w-full overflow-hidden md:relative md:w-full md:max-w-3xl md:min-h-[500px] pointer-events-auto bg-slate-50  md:bg-white  md:p-5 md:rounded-[2.5rem] shadow-none md:shadow-2xl md:border md:border-slate-100  mx-auto flex flex-col md:flex-row gap-5 z-[80]' 
         : 'w-full max-w-lg min-[600px]:max-w-sm bg-transparent min-[600px]:bg-white  border-none min-[600px]:border min-[600px]:border-slate-105  shadow-none min-[600px]:shadow-2xl p-0 min-[600px]:p-5 pb-0 min-[600px]:pb-6 rounded-none min-[600px]:rounded-3xl mx-auto'
       }
-    `}>
+    `} style={isMapActive && isMobileScreen && step === 2 && isKeyboardVisible ? { backgroundColor: '#fff' } : undefined}>
       {isMapActive && (
-        <div className="booking-form-map fixed inset-0 md:relative md:w-[45%] md:h-[460px] md:rounded-[2rem] overflow-hidden border-none md:border md:border-slate-100  shadow-none md:shadow-inner z-0 pointer-events-auto">
+        <div className="booking-form-map fixed inset-0 md:relative md:w-[45%] md:h-[460px] md:rounded-[2rem] overflow-hidden border-none md:border md:border-slate-100  shadow-none md:shadow-inner z-0 pointer-events-auto" style={isMobileScreen && step === 2 && isKeyboardVisible ? { visibility: 'hidden' } : undefined}>
           <div ref={setMapNode} className="w-full h-full" />
           {mapError && (
             <div className="absolute top-[calc(env(safe-area-inset-top,16px)+190px)] md:top-auto md:bottom-2 left-4 right-4 md:left-2 md:right-2 bg-rose-50/95  border border-rose-200  p-1.5 px-2.5 rounded-xl flex items-center gap-2 shadow-md animate-in fade-in slide-in-from-bottom-1 z-10">
@@ -2567,6 +2650,7 @@ const handleWhatsAppConfirm = () => {
             setStep(1);
           }}
           className="booking-form-back md:hidden fixed top-[calc(env(safe-area-inset-top,0px)+12px)] left-3 z-[90] w-11 h-11 p-0 bg-white/95 rounded-full shadow-xl border border-slate-200 flex items-center justify-center active:scale-95 transition-all pointer-events-auto"
+          style={isMobileScreen && step === 2 && isKeyboardVisible && keyboardViewport ? { top: `calc(${keyboardViewport.offsetTop}px + env(safe-area-inset-top, 0px) + 12px)` } : undefined}
           title="Back"
         >
           <ArrowLeft size={18} className="text-slate-700  stroke-[3px]" />
@@ -2574,7 +2658,7 @@ const handleWhatsAppConfirm = () => {
       )}
 
       {isMapActive && (
-        <div className="fixed right-3 top-[calc(env(safe-area-inset-top,0px)+12px)] z-[90] md:hidden">
+        <div className="fixed right-3 top-[calc(env(safe-area-inset-top,0px)+12px)] z-[90] md:hidden" style={isMobileScreen && step === 2 && isKeyboardVisible && keyboardViewport ? { top: `calc(${keyboardViewport.offsetTop}px + env(safe-area-inset-top, 0px) + 12px)` } : undefined}>
           <LanguageSwitch className="h-11 px-2 text-[10px] shadow-sm" />
         </div>
       )}
@@ -2605,12 +2689,18 @@ const handleWhatsAppConfirm = () => {
             setSheetPosition('half');
           }
         }}
-        style={isKeyboardVisible && keyboardViewport ? {
+        style={isMobileScreen && step === 2 && isKeyboardVisible && keyboardViewport ? {
           top: `${keyboardViewport.offsetTop}px`,
           bottom: 'auto',
           height: `${keyboardViewport.height}px`,
           maxHeight: `${keyboardViewport.height}px`,
           transform: 'none',
+          paddingTop: `calc(env(safe-area-inset-top, 0px) + ${compactPhoneKeyboard ? 50 : 56}px)`,
+          paddingBottom: compactPhoneKeyboard ? '4px' : '8px',
+          gap: compactPhoneKeyboard ? '4px' : undefined,
+          overflow: 'hidden',
+          transition: 'none',
+          backgroundColor: '#fff',
         } : undefined}
       >
         {isMapActive && (
@@ -2665,6 +2755,7 @@ const handleWhatsAppConfirm = () => {
           <div
             data-sheet-android-drag-surface="header"
             className={`justify-between items-center text-left mb-1 ${isMapActive && isMobileScreen ? 'min-h-[44px] pr-1' : ''} ${isMapActive && !isSheetExpanded ? 'hidden md:flex' : 'flex'} ${step === 1 && !isMapActive ? 'hidden min-[600px]:flex' : 'flex'} ${isMapActive && isAndroidBrowser ? 'touch-none' : ''}`}
+            style={compactPhoneKeyboard ? { minHeight: '24px', marginBottom: 0 } : undefined}
           >
             <h3 className={`${isMapActive && isMobileScreen ? 'min-w-0 flex-1 truncate text-left text-[14px] font-bold leading-5 tracking-tight pr-2' : 'text-left text-md tracking-tight font-black'} text-slate-900 uppercase`}>
               {step === 1 ? 'Enter Locations' : step === 2 ? 'Enter Mobile' : step === 3 ? 'Select Vehicle' : 'Trip Summary'}
@@ -2686,7 +2777,7 @@ const handleWhatsAppConfirm = () => {
         {step === 2 && (
           <div className={`${isMapActive ? 'flex-1 flex flex-col min-h-0 justify-between' : 'space-y-4 py-3'} animate-fade-in flex flex-col items-stretch`}>
             {/* Scrollable Body */}
-            <div className={`${isMapActive ? 'flex-1 min-h-0 overflow-y-auto pr-1 space-y-4 app-scroll pb-6' : 'space-y-4'}`}>
+            <div className={`${isMapActive ? `flex-1 min-h-0 overflow-y-auto space-y-4 app-scroll ${isMobileScreen && isKeyboardVisible ? `px-1 ${compactPhoneKeyboard ? 'pb-1' : 'pb-3'}` : 'pr-1 pb-6'}` : 'space-y-4'}`}>
               <button 
                 type="button"
                 onClick={() => {
@@ -2779,7 +2870,7 @@ const handleWhatsAppConfirm = () => {
               <div className={`${isMapActive && isMobileScreen
                 ? 'w-full min-h-[64px] bg-white border border-slate-200 focus-within:border-[#C81E38] focus-within:ring-4 focus-within:ring-[#C81E38]/10 rounded-2xl p-3 flex items-center gap-3 transition-all shadow-none'
                 : 'w-full bg-[#C81E38]/5 border-2 border-[#C81E38] focus-within:ring-4 focus-within:ring-[#C81E38]/20 rounded-xl p-2.5 px-3.5 flex items-center gap-3 transition-all shadow-md shadow-[#C81E38]/5'
-              } relative overflow-hidden text-left mt-2`}>
+              } phone-number-field relative ${isMapActive && isMobileScreen && isKeyboardVisible ? 'overflow-visible' : 'overflow-hidden'} text-left mt-2`}>
                 <span className={`flex h-8 w-[42px] shrink-0 items-center justify-center text-[13px] font-semibold leading-none select-none border-r pr-2 ${isMapActive && isMobileScreen ? 'text-slate-700 border-slate-200' : 'text-[#C81E38] border-[#C81E38]/20'}`}>
                   +91
                 </span>
@@ -2793,7 +2884,11 @@ const handleWhatsAppConfirm = () => {
                     value={formData.phone}
                     onFocus={(e) => {
                       if (!isMobileScreen || !isMapActive) return;
-                      if (!window.visualViewport) setIsKeyboardVisible(true);
+                      if (!window.visualViewport) {
+                        keyboardVisibleRef.current = true;
+                        setIsKeyboardVisible(true);
+                        setKeyboardViewport({ height: window.innerHeight, offsetTop: 0 });
+                      }
                       window.requestAnimationFrame(ensurePhoneInputVisible);
                     }}
                     onBlur={() => {
@@ -2820,7 +2915,7 @@ const handleWhatsAppConfirm = () => {
             </div>
 
             {/* Sticky Footer */}
-            <div data-sheet-android-drag-surface="footer" className={`${isMapActive ? 'shrink-0 pt-3 border-t border-slate-100  bg-white/95  md:bg-transparent' : ''} ${isMapActive && isAndroidBrowser ? 'touch-none' : ''}`}>
+            <div data-sheet-android-drag-surface="footer" className={`${isMapActive ? 'shrink-0 pt-3 border-t border-slate-100  bg-white/95  md:bg-transparent' : ''} ${isMapActive && isAndroidBrowser ? 'touch-none' : ''}`} style={compactPhoneKeyboard ? { paddingTop: 4 } : undefined}>
               <button
                 type="button"
                 onClick={() => {
