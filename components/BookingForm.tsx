@@ -2473,7 +2473,7 @@ const handleWhatsAppConfirm = () => {
         )}
 
         {step === 1 && !isMapActive && (
-          <div className="flex flex-col text-left space-y-2 mb-3 select-none animate-fade-in px-1 lg:hidden">
+          <div className="flex flex-col text-left space-y-2 mb-3 select-none px-1 lg:hidden">
             {/* Display Headings */}
             <div className="space-y-1">
               <h1 className={`text-3xl font-extrabold text-slate-900 leading-[1.1] tracking-tight ${language === 'ta' ? 'max-md:text-[clamp(15px,4.65vw,21px)] max-md:font-semibold max-md:leading-[33px] max-md:tracking-[-0.01em]' : ''}`}>

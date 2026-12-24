@@ -254,7 +254,7 @@ export const Home: React.FC<{ onBookingMapChange?: (active: boolean) => void }> 
                   </h3>
                   <div className="mb-5 mt-4 h-1 w-10 rounded-full bg-[#C81E38]"></div>
 
-                  <p className="mb-7 flex-1 text-sm font-medium leading-6 text-[#71809B] xl:text-[15px]">
+                  <p className="mb-7 flex-1 text-sm font-medium leading-6 text-[#66758F] xl:text-[15px]">
                     {service.description}
                   </p>
 
@@ -347,7 +347,7 @@ export const Home: React.FC<{ onBookingMapChange?: (active: boolean) => void }> 
                 <ArrowRight size={17} className="rotate-180" aria-hidden="true" />
               </button>
 
-              <div className="flex items-center gap-2" aria-label={`Review ${feedbackPosition + 1} of ${TESTIMONIALS_DATA.length}`}>
+              <div role="group" className="flex items-center gap-2" aria-label={`Review ${feedbackPosition + 1} of ${TESTIMONIALS_DATA.length}`}>
                 {[0, 1, 2, 3, 4].map((dot) => (
                   <span
                     key={dot}
