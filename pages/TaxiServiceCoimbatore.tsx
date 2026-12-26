@@ -13,12 +13,12 @@ export const TaxiServiceCoimbatore: React.FC = () => {
           <p className="mt-5 max-w-2xl text-base font-medium leading-7 text-slate-600 md:text-lg">
             FastPointCab provides online taxi booking for local Coimbatore rides, airport transfers, hourly rentals, and outstation travel.
           </p>
-          <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-            <Link to="/" state={{ scrollToBook: true }} className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#C81E38] px-6 py-3.5 text-[11px] font-extrabold uppercase tracking-[0.12em] text-white transition-colors hover:bg-[#A9182F]">
-              Book a Taxi <ArrowRight size={16} />
+          <div className="seo-cta-actions mt-7">
+            <Link to="/" state={{ scrollToBook: true }} className="seo-cta-button seo-cta-book">
+              Book a Taxi <ArrowRight size={16} aria-hidden="true" />
             </Link>
-            <a href="tel:+919488834020" className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 px-6 py-3.5 text-[11px] font-extrabold uppercase tracking-[0.12em] text-[#0B1733] transition-colors hover:bg-slate-50">
-              <Phone size={16} /> Call FastPointCab
+            <a href="tel:+919488834020" className="seo-cta-button seo-cta-call">
+              <Phone size={16} aria-hidden="true" /> Call Now
             </a>
           </div>
         </header>

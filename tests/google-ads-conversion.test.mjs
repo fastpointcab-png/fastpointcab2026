@@ -19,13 +19,15 @@ test('booking conversion waits for the existing tag and fires once per booking I
 
   try {
     const { trackSuccessfulBookingConversion: track } = await loadModule('initial');
-    track('booking-1');
+    await track('booking-1', { phone: '9488834020' });
     assert.equal(values.size, 0, 'do not mark a conversion if the tag is unavailable');
 
     window.gtag = (...args) => calls.push(args);
-    track('booking-1');
-    track('booking-1');
+    await track('booking-1', { phone: '9488834020' });
+    await track('booking-1', { phone: '9488834020' });
     assert.deepEqual(calls, [[
+      'set', 'user_data', { phone_number: '37e285210943c2501648da3e92c0e63130f7bf39bba5a068c2c77d545aa7ac00' },
+    ], [
       'event', 'conversion', {
         send_to: 'AW-17693607921/_BuDCLCI_tEdEPGP_PRB',
         transaction_id: 'booking-1',
@@ -33,12 +35,12 @@ test('booking conversion waits for the existing tag and fires once per booking I
     ]]);
 
     const { trackSuccessfulBookingConversion: afterReload } = await loadModule('reload');
-    afterReload('booking-1');
-    assert.equal(calls.length, 1, 'persisted booking ID prevents a refresh duplicate');
+    await afterReload('booking-1', { phone: '9488834020' });
+    assert.equal(calls.length, 2, 'persisted booking ID prevents a refresh duplicate');
 
-    afterReload('booking-2');
-    assert.equal(calls.length, 2, 'a new confirmed booking has its own conversion');
-    assert.equal(calls[1][2].transaction_id, 'booking-2');
+    await afterReload('booking-2', { phone: '9488834020' });
+    assert.equal(calls.length, 4, 'a new confirmed booking has its own conversion');
+    assert.equal(calls[3][2].transaction_id, 'booking-2');
   } finally {
     delete globalThis.window;
   }

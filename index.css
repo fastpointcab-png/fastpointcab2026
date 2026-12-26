@@ -6,6 +6,67 @@ a[href]:active {
   filter: brightness(0.94);
 }
 
+/* Shared CTA treatment for SEO landing pages. */
+.seo-cta-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+}
+
+.seo-cta-button {
+  box-sizing: border-box;
+  display: inline-flex;
+  min-height: 58px;
+  width: 100%;
+  flex: 1 1 0%;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 24px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.seo-cta-button:focus-visible {
+  outline: 2px solid #0B1733;
+  outline-offset: 3px;
+}
+
+.seo-cta-book {
+  border: 1px solid #C81032;
+  background: #C81032;
+  color: #fff;
+}
+
+.seo-cta-book:hover {
+  border-color: #A90D29;
+  background: #A90D29;
+}
+
+.seo-cta-call {
+  border: 1px solid #C6E6CF;
+  background: #EAF7EE;
+  color: #16803D;
+}
+
+.seo-cta-call:hover {
+  border-color: #A9D6B7;
+  background: #DDF2E4;
+}
+
+@media (min-width: 640px) {
+  .seo-cta-actions {
+    flex-direction: row;
+  }
+}
+
 html[lang="ta"] body {
   font-family: "Noto Sans Tamil", "Tamil Sangam MN", Latha, system-ui, sans-serif;
 }

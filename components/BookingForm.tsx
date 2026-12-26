@@ -2319,7 +2319,7 @@ style.innerHTML = `
         submittedRef.current = true;
         try { sessionStorage.setItem(LEAD_ID_KEY, newLeadId()); } catch { /* Storage may be disabled. */ }
         navigate('/booking-confirmed', { replace: true, state: { booking: { ...formData, leadId: bookingId }, emailAccepted: result.emailAccepted } });
-        if (result.bookingId === bookingId) window.setTimeout(() => trackSuccessfulBookingConversion(bookingId), 0);
+        if (result.bookingId === bookingId) window.setTimeout(() => void trackSuccessfulBookingConversion(bookingId, { phone: formData.phone, email: formData.email }), 0);
       } else if (typeof result !== 'boolean' && result.status === 403) {
         isSubmittingRef.current = false;
         window.location.reload();
@@ -2333,7 +2333,7 @@ style.innerHTML = `
           submittedRef.current = true;
           try { sessionStorage.setItem(LEAD_ID_KEY, newLeadId()); } catch { /* Storage may be disabled. */ }
           navigate('/booking-confirmed', { replace: true, state: { booking: { ...formData, leadId: bookingId }, emailAccepted: false } });
-          if (verifiedBookingId === bookingId) window.setTimeout(() => trackSuccessfulBookingConversion(bookingId), 0);
+          if (verifiedBookingId === bookingId) window.setTimeout(() => void trackSuccessfulBookingConversion(bookingId, { phone: formData.phone, email: formData.email }), 0);
         } else {
           isSubmittingRef.current = false;
           const fallbackBooking = { ...formData, leadId: bookingId };
